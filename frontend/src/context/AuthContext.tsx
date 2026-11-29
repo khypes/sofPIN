@@ -20,6 +20,8 @@ interface AuthContextType {
   setGuestMode: (guest: boolean) => void;
   loginWithMagicLink: (code: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** Kirish muammosini aniqlash uchun qisqa matn (faqat xato bo'lganda) */
+  authDiag: string;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -31,6 +33,7 @@ const AuthContext = createContext<AuthContextType>({
   setGuestMode: () => {},
   loginWithMagicLink: async () => {},
   refreshProfile: async () => {},
+  authDiag: '',
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -38,6 +41,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
+  const [authDiag, setAuthDiag] = useState('');
 
   const applyUser = (userData: any) => {
     // Admin huquqi faqat serverdan keladi (ADMIN_TELEGRAM_IDS), klientda hech qachon taxmin qilinmaydi
@@ -64,14 +68,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         if (WebApp.ready) WebApp.ready();
         const initData = WebApp.initData;
+        const base = String((api.defaults as any)?.baseURL || '');
+        setAuthDiag(`initData: ${initData ? initData.length + ' belgi' : "YO'Q (Telegram ma'lumot bermadi)"} | api: ${base}`);
 
         // 1) Telegram ichida: initData serverda tekshiriladi
         if (initData) {
           const res = await api.post('/auth/telegram', { initData });
           const { access_token, user: userData } = res.data;
           localStorage.setItem('access_token', access_token);
+          if (!access_token) throw new Error('API javobida token yoq (VITE_API_URL noto\'g\'ri bo\'lishi mumkin)');
           setToken(access_token);
           applyUser(userData);
+          setAuthDiag('');
           return;
         }
 
@@ -82,6 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const res = await api.get('/users/me');
             setToken(storedToken);
             applyUser(res.data);
+            setAuthDiag('');
             return;
           } catch {
             localStorage.removeItem('access_token');
@@ -92,7 +101,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setIsGuest(true);
       } catch (err) {
-        console.warn('Telegram auth network failed, using initDataUnsafe fallback:', err);
+        console.warn('Telegram auth failed, using initDataUnsafe fallback:', err);
+        const e: any = err;
+        setAuthDiag((d) => `${d} | xato: ${e?.response?.status ? 'HTTP ' + e.response.status + ' ' + (e.response.data?.message || '') : e?.message || 'noma\'lum'}`);
         const unsafeUser = WebApp.initDataUnsafe?.user;
         if (unsafeUser?.id) {
           applyUser({
@@ -142,6 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setGuestMode,
         loginWithMagicLink,
         refreshProfile,
+        authDiag,
       }}
     >
       {children}

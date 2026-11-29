@@ -20,7 +20,7 @@ import { BottomSheet, Button } from '../ui';
 
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, authDiag } = useAuth();
   const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -112,6 +112,12 @@ const ProfilePage: React.FC = () => {
           </button>
         )}
       </div>
+
+      {authDiag && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-300 break-words select-text">
+          <b>Kirish diagnostikasi:</b> {authDiag}
+        </div>
+      )}
 
       {/* ─── 2. TIL (Language Segmented - TezPIN 1:1) ─── */}
       <div className="flex flex-col gap-1.5">
