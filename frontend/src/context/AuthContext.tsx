@@ -69,7 +69,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (WebApp.ready) WebApp.ready();
         const initData = WebApp.initData;
         const base = String((api.defaults as any)?.baseURL || '');
-        setAuthDiag(`initData: ${initData ? initData.length + ' belgi' : "YO'Q (Telegram ma'lumot bermadi)"} | api: ${base}`);
+        let hashKeys = '';
+        try {
+          hashKeys = Array.from(new URLSearchParams(window.location.hash.replace(/^#/, '')).keys()).join(',');
+        } catch { /* ignore */ }
+        let stored = '';
+        try { stored = sessionStorage.getItem('__telegram__initParams') ? 'bor' : "yo'q"; } catch { /* ignore */ }
+        setAuthDiag(`initData: ${initData ? initData.length + ' belgi' : "YO'Q (Telegram ma'lumot bermadi)"} | platform: ${(WebApp as any).platform || '?'} | hash: [${hashKeys || "bo'sh"}] | session: ${stored} | api: ${base}`);
 
         // 1) Telegram ichida: initData serverda tekshiriladi
         if (initData) {
