@@ -19,10 +19,8 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('access_token');
-      // Only reload if we're not already on the home page to prevent infinite loops
-      if (window.location.pathname !== '/') {
-        window.location.href = '/';
-      }
+      // DIQQAT: HECH QACHON window.location.href='/' qilib sahifani qayta yuklash mumkin emas!
+      // Bu brauzerda yoki ko'rish rejimida har bir sahifaga kirganda qayta yuklab yuborishga sabab bo'lgan.
     }
     return Promise.reject(err);
   }
