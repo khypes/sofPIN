@@ -1,294 +1,209 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Clock, CreditCard, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react';
+import {
+  Card,
+  EmptyState,
+  MiniBars,
+  PageHeader,
+  Skeleton,
+  StatCard,
+  StatusChip,
+  fmtDate,
+  fmtMoney,
+  fmtShort,
+} from './ui';
 
-const C = {
-  bg: '#0a0d18',
-  card: '#12162a',
-  cardSubtle: '#171c35',
-  border: '#21284a',
-  accent: '#2563eb',
-  text: '#f8fafc',
-  muted: '#8e9aba',
-  green: '#10b981',
-  yellow: '#f59e0b',
-  purple: '#8b5cf6',
-  red: '#ef4444',
-};
-
-const StatCard: React.FC<{
-  label: string;
-  value: string | number;
-  icon: string;
-  color: string;
-  sub?: string;
-  onClick?: () => void;
-}> = ({ label, value, icon, color, sub, onClick }) => (
-  <div
-    onClick={onClick}
-    style={{
-      background: C.card,
-      border: `1px solid ${C.border}`,
-      borderRadius: 22,
-      padding: '20px',
-      position: 'relative',
-      overflow: 'hidden',
-      cursor: onClick ? 'pointer' : 'default',
-      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-    }}
-  >
-    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: color }} />
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-      <div
-        style={{
-          width: 44,
-          height: 44,
-          background: `${color}18`,
-          borderRadius: 14,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '1.3rem',
-        }}
-      >
-        {icon}
-      </div>
-      {onClick && <span style={{ fontSize: '0.75rem', color: C.muted }}>Batafsil →</span>}
-    </div>
-    <p style={{ color: C.muted, fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px', margin: '0 0 4px' }}>
-      {label}
-    </p>
-    <h2 style={{ color: C.text, fontSize: '1.75rem', fontWeight: 900, margin: '0 0 4px', letterSpacing: '-0.5px' }}>
-      {value}
-    </h2>
-    {sub && <p style={{ color: color, fontSize: '0.74rem', fontWeight: 700, margin: 0 }}>{sub}</p>}
-  </div>
-);
-
-interface AdminDashboardPageProps {
+interface Props {
   adminApi: any;
 }
 
-export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ adminApi }) => {
+const WEEKDAY = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
+
+export const AdminDashboardPage: React.FC<Props> = ({ adminApi }) => {
   const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await adminApi.get('/admin/dashboard');
+      setStats(res.data);
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, [adminApi]);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await adminApi.get('/admin/dashboard');
-        setStats(res.data);
-      } catch (e) {
-        console.error('Failed to load dashboard stats', e);
-      } finally {
-        setLoading(false);
-      }
-    };
     load();
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
-  }, [adminApi]);
+  }, [load]);
 
-  if (loading) {
+  if (!stats) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 320 }}>
-        <div style={{ width: 40, height: 40, border: `3px solid ${C.border}`, borderTopColor: C.accent, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      <div>
+        <PageHeader title="Bosh sahifa" subtitle="Yuklanmoqda..." />
+        <div className="adm-grid-stats">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} h={118} style={{ borderRadius: 18 }} />
+          ))}
+        </div>
+        {error && (
+          <p style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: 14 }}>
+            Ma'lumotni yuklab bo'lmadi. Internet yoki server holatini tekshiring.
+          </p>
+        )}
       </div>
     );
   }
 
-  return (
-    <div>
-      {/* Title */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ color: C.text, fontSize: '1.5rem', fontWeight: 900, margin: '0 0 4px', letterSpacing: '-0.3px' }}>
-          Tizim Holati va Ko'rsatkichlar
-        </h1>
-        <p style={{ color: C.muted, fontSize: '0.82rem', margin: 0 }}>
-          sofPIN platformasining real vaqtdagi faoliyat ko'rsatkichlari
-        </p>
-      </div>
+  const chart = (stats.series || []).map((d: any) => ({
+    label: WEEKDAY[new Date(d.date + 'T00:00:00Z').getUTCDay()],
+    value: d.revenue,
+    title: `${d.date}: ${fmtMoney(d.revenue)} • ${d.orders} ta`,
+  }));
+  const weekRevenue = (stats.series || []).reduce((a: number, d: any) => a + d.revenue, 0);
+  const weekOrders = (stats.series || []).reduce((a: number, d: any) => a + d.orders, 0);
+  const needAction = (stats.pendingOrders || 0) + (stats.pendingTopUps || 0);
 
-      {/* KPI Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginBottom: 28 }}>
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <PageHeader title="Bosh sahifa" subtitle="sofPIN faoliyati — real vaqtda" />
+
+      {needAction > 0 && (
+        <Card pad style={{ borderColor: 'rgba(245,158,11,0.4)', background: 'rgba(245,158,11,0.07)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <Clock size={20} color="var(--warn)" />
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b style={{ fontSize: '0.92rem' }}>Sizni {needAction} ta ish kutmoqda</b>
+              <div style={{ color: 'var(--muted)', fontSize: '0.78rem', marginTop: 2 }}>
+                {stats.pendingOrders > 0 && `${stats.pendingOrders} ta buyurtma`}
+                {stats.pendingOrders > 0 && stats.pendingTopUps > 0 && ' • '}
+                {stats.pendingTopUps > 0 && `${stats.pendingTopUps} ta to'lov tasdiqlanishi kerak`}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className="adm-grid-stats">
+        <StatCard
+          label="Savdo (bajarilgan)"
+          value={fmtMoney(stats.totalRevenue)}
+          icon={<TrendingUp size={19} />}
+          tone="green"
+          hint={`Bugun: ${fmtMoney(stats.todayRevenue)}`}
+        />
+        <StatCard
+          label="Kutilayotgan buyurtma"
+          value={stats.pendingOrders}
+          icon={<ShoppingBag size={19} />}
+          tone="amber"
+          hint="Bajarish kerak →"
+          onClick={() => navigate('/admin/orders')}
+        />
+        <StatCard
+          label="Kutilayotgan to'lov"
+          value={stats.pendingTopUps}
+          icon={<CreditCard size={19} />}
+          tone="violet"
+          hint="Tasdiqlash →"
+          onClick={() => navigate('/admin/topups')}
+        />
         <StatCard
           label="Foydalanuvchilar"
-          value={stats?.totalUsers ?? 0}
-          color={C.accent}
-          icon="👥"
+          value={stats.totalUsers}
+          icon={<Users size={19} />}
+          tone="blue"
+          hint="Boshqarish →"
           onClick={() => navigate('/admin/users')}
-          sub="Hisoblarni boshqarish"
-        />
-        <StatCard
-          label="Buyurtmalar"
-          value={stats?.totalOrders ?? 0}
-          color={C.green}
-          icon="🛍️"
-          onClick={() => navigate('/admin/orders')}
-          sub="Barcha xaridlar"
-        />
-        <StatCard
-          label="Kutilayotgan to'lovlar"
-          value={stats?.pendingTopUps ?? 0}
-          color={C.yellow}
-          icon="💳"
-          onClick={() => navigate('/admin/topups')}
-          sub="Tasdiqlash kerak"
-        />
-        <StatCard
-          label="Paketlar & Narxlar"
-          value="Katalog"
-          color={C.purple}
-          icon="📦"
-          onClick={() => navigate('/admin/packages')}
-          sub="Rasm va narxlarni tahrirlash"
-        />
-        <StatCard
-          label="Umumiy Daromad"
-          value={`${(Number(stats?.totalRevenue) || 0).toLocaleString('uz-UZ')} UZS`}
-          color={C.green}
-          icon="💰"
-          sub="Platforma aylanmasi"
         />
       </div>
 
-      {/* Quick Action Shortcuts */}
-      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, marginBottom: 24 }}>
-        <h3 style={{ color: C.text, fontSize: '0.95rem', fontWeight: 800, margin: '0 0 14px' }}>
-          Tezkor Harakatlar
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
-          <button
-            onClick={() => navigate('/admin/packages')}
-            style={{
-              background: C.cardSubtle,
-              border: `1px solid ${C.border}`,
-              borderRadius: 14,
-              padding: '14px',
-              color: C.text,
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              textAlign: 'left',
-            }}
-          >
-            <span style={{ fontSize: '1.2rem' }}>📦</span>
+      <div className="adm-two">
+        <Card pad>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
             <div>
-              <div>Paketlarni boshqarish</div>
-              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Narx va rasmlar</div>
+              <p className="adm-section-title" style={{ margin: 0 }}>Oxirgi 7 kun</p>
+              <div style={{ fontSize: '1.35rem', fontWeight: 900, marginTop: 4, letterSpacing: '-0.4px' }}>
+                {fmtShort(weekRevenue)} so'm
+              </div>
+              <div style={{ color: 'var(--muted)', fontSize: '0.76rem', marginTop: 2 }}>{weekOrders} ta buyurtma</div>
             </div>
-          </button>
-
-          <button
-            onClick={() => navigate('/admin/users')}
-            style={{
-              background: C.cardSubtle,
-              border: `1px solid ${C.border}`,
-              borderRadius: 14,
-              padding: '14px',
-              color: C.text,
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              textAlign: 'left',
-            }}
-          >
-            <span style={{ fontSize: '1.2rem' }}>👥</span>
-            <div>
-              <div>Foydalanuvchi qidirish</div>
-              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Balans va bloklash</div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ color: 'var(--muted)', fontSize: '0.7rem', fontWeight: 700 }}>JAMI</div>
+              <div style={{ fontWeight: 800 }}>{stats.totalOrders} ta</div>
+              <div style={{ color: 'var(--success)', fontSize: '0.72rem', fontWeight: 700 }}>
+                {stats.completedOrders} bajarilgan
+              </div>
             </div>
-          </button>
-
-          <button
-            onClick={() => navigate('/admin/topups')}
-            style={{
-              background: C.cardSubtle,
-              border: `1px solid ${C.border}`,
-              borderRadius: 14,
-              padding: '14px',
-              color: C.text,
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              textAlign: 'left',
-            }}
-          >
-            <span style={{ fontSize: '1.2rem' }}>💳</span>
-            <div>
-              <div>To'lovlarni tasdiqlash</div>
-              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Kutilayotgan cheklar</div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Recent Orders List */}
-      {stats?.recentOrders?.length > 0 && (
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h3 style={{ color: C.text, fontWeight: 800, fontSize: '0.95rem', margin: 0 }}>So'nggi buyurtmalar</h3>
-            <button
-              onClick={() => navigate('/admin/orders')}
-              style={{ background: 'none', border: 'none', color: '#60a5fa', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}
-            >
-              Barchasini ko'rish →
-            </button>
           </div>
-          {stats.recentOrders.map((order: any, idx: number) => (
+          <MiniBars data={chart} />
+        </Card>
+
+        <Card pad>
+          <p className="adm-section-title">Hamyon to'ldirishlar</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
-              key={order.id}
+              className="tone-sky"
               style={{
-                padding: '14px 20px',
-                borderBottom: idx < stats.recentOrders.length - 1 ? `1px solid ${C.border}` : 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                width: 46,
+                height: 46,
+                borderRadius: 14,
+                display: 'grid',
+                placeItems: 'center',
+                background: 'color-mix(in srgb, var(--tone) 16%, transparent)',
+                color: 'var(--tone)',
               }}
             >
-              <div>
-                <p style={{ color: C.text, fontWeight: 800, fontSize: '0.86rem', margin: '0 0 2px' }}>
-                  {order.buyer?.firstName || 'Mijoz'}
-                </p>
-                <p style={{ color: C.muted, fontSize: '0.72rem', margin: 0 }}>
-                  Telegram ID: {order.buyer?.telegramId}
-                </p>
-              </div>
-              <span
-                style={{
-                  background:
-                    order.status === 'COMPLETED'
-                      ? 'rgba(16,185,129,0.15)'
-                      : order.status === 'PENDING'
-                      ? 'rgba(245,158,11,0.15)'
-                      : 'rgba(37,99,235,0.15)',
-                  color:
-                    order.status === 'COMPLETED'
-                      ? C.green
-                      : order.status === 'PENDING'
-                      ? C.yellow
-                      : '#60a5fa',
-                  padding: '4px 10px',
-                  borderRadius: 20,
-                  fontSize: '0.7rem',
-                  fontWeight: 800,
-                }}
-              >
-                {order.status}
-              </span>
+              <Wallet size={22} />
             </div>
-          ))}
+            <div>
+              <div style={{ fontSize: '1.3rem', fontWeight: 900, letterSpacing: '-0.4px' }}>
+                {fmtMoney(stats.totalTopups)}
+              </div>
+              <div style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>jami tasdiqlangan to'ldirishlar</div>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <div style={{ padding: '16px 18px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <p className="adm-section-title" style={{ margin: 0 }}>So'nggi buyurtmalar</p>
+          <button
+            type="button"
+            onClick={() => navigate('/admin/orders')}
+            style={{ background: 'none', border: 0, color: '#9db8ff', fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' }}
+          >
+            Hammasi →
+          </button>
         </div>
-      )}
+        {stats.recentOrders?.length ? (
+          <div className="adm-list">
+            {stats.recentOrders.map((o: any) => (
+              <div key={o.id} className="adm-row" style={{ cursor: 'pointer' }} onClick={() => navigate('/admin/orders')}>
+                <div className="main">
+                  <div className="title">
+                    {o.gameTitle}
+                    <StatusChip status={o.status} />
+                  </div>
+                  <div className="meta">
+                    <span>{o.packageName}</span>
+                    <span>@{o.buyer?.username || o.buyer?.telegramId}</span>
+                    <span>{fmtDate(o.createdAt)}</span>
+                  </div>
+                </div>
+                <div className="amount">{fmtMoney(o.totalAmount)}</div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="Hali buyurtma yo'q" text="Birinchi buyurtma kelganda shu yerda ko'rinadi" />
+        )}
+      </Card>
     </div>
   );
 };

@@ -119,8 +119,9 @@ export class AdminController {
   async updateUserBalance(
     @Param('id') id: string,
     @Body('amount') amount: number,
+    @Request() req,
   ) {
-    return this.adminService.updateUserBalance(id, amount, 'admin');
+    return this.adminService.updateUserBalance(id, amount, String(req.user.sub));
   }
 
   @UseGuards(AdminJwtGuard)
@@ -204,12 +205,26 @@ export class AdminController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('status') status?: string,
+    @Query('search') search?: string,
   ) {
     return this.adminService.getOrders(
       page ? parseInt(page) : 1,
       limit ? parseInt(limit) : 20,
       status,
+      search,
     );
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('orders/:id/fulfill')
+  async fulfillOrder(@Param('id') id: string) {
+    return this.adminService.fulfillOrder(id);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('orders/:id/refund')
+  async refundOrder(@Param('id') id: string) {
+    return this.adminService.refundOrder(id);
   }
 
   @UseGuards(AdminJwtGuard)
@@ -241,14 +256,14 @@ export class AdminController {
 
   @UseGuards(AdminJwtGuard)
   @Patch('topup-requests/:id/approve')
-  async approveTopup(@Param('id') id: string) {
-    return this.adminService.approveTopUp(id, 'admin');
+  async approveTopup(@Param('id') id: string, @Request() req) {
+    return this.adminService.approveTopUp(id, String(req.user.sub));
   }
 
   @UseGuards(AdminJwtGuard)
   @Patch('topup-requests/:id/reject')
-  async rejectTopup(@Param('id') id: string) {
-    return this.adminService.rejectTopUp(id, 'admin');
+  async rejectTopup(@Param('id') id: string, @Request() req) {
+    return this.adminService.rejectTopUp(id, String(req.user.sub));
   }
 
   // Verification

@@ -1,6 +1,6 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const C = { bg: '#0d0f1e', card: '#161830', border: '#2a2f5e', accent: '#6F78F0', text: '#F5F5FF', muted: '#7880b0', green: '#22c55e', red: '#f43f5e' };
+const C = { bg: '#0a0d18', card: '#12162a', border: '#21284a', accent: '#3b6fff', text: '#f8fafc', muted: '#8e9aba', green: '#10b981', red: '#ef4444' };
 
 interface AdminAccountsPageProps { adminApi: any; }
 
@@ -49,7 +49,7 @@ const AdminAccountsPage: React.FC<AdminAccountsPageProps> = ({ adminApi }) => {
           <h1 style={{ color: C.text, fontSize: '1.4rem', fontWeight: 900, marginBottom: 4 }}>PUBG Akkauntlar</h1>
           <p style={{ color: C.muted, fontSize: '0.82rem' }}>Sotuvdagi akkauntlarni boshqarish</p>
         </div>
-        <button onClick={() => setShowAdd(true)} style={{ background: 'linear-gradient(135deg, #6F78F0, #5a63c8)', color: '#fff', border: 'none', borderRadius: 12, padding: '10px 20px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer', display: 'flex', gap: 8, alignItems: 'center' }}>
+        <button onClick={() => setShowAdd(true)} style={{ background: 'linear-gradient(135deg, #3b6fff, #7c5cff)', color: '#fff', border: 'none', borderRadius: 12, padding: '10px 20px', fontSize: '0.85rem', fontWeight: 800, cursor: 'pointer', display: 'flex', gap: 8, alignItems: 'center' }}>
           <span>+</span> Yangi qo'shish
         </button>
       </div>

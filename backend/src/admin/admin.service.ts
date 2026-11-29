@@ -142,45 +142,120 @@ export class AdminService {
   }
 
   async getDashboardStats() {
+    const TZ_MS = 5 * 60 * 60 * 1000; // Toshkent (UTC+5)
+    const dayKey = (d: Date) => new Date(d.getTime() + TZ_MS).toISOString().slice(0, 10);
+    const lost: OrderStatus[] = [
+      OrderStatus.REFUNDED,
+      OrderStatus.CANCELLED,
+      OrderStatus.REJECTED,
+    ];
+    const since = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    since.setUTCHours(0, 0, 0, 0);
+
     const [
       totalUsers,
       totalOrders,
-      totalRevenue,
+      pendingOrders,
+      completedOrders,
+      salesAgg,
+      topupAgg,
       pendingTopUps,
-      totalAccounts,
+      weekOrders,
       recentOrders,
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.order.count(),
+      this.prisma.order.count({ where: { status: OrderStatus.ADMIN_REVIEW } }),
+      this.prisma.order.count({ where: { status: OrderStatus.COMPLETED } }),
+      this.prisma.order.aggregate({
+        _sum: { totalAmount: true },
+        where: { status: OrderStatus.COMPLETED },
+      }),
       this.prisma.transaction.aggregate({
         _sum: { amount: true },
         where: { type: 'TOPUP' },
       }),
       this.prisma.topUpRequest.count({ where: { status: 'PENDING' } }),
-      this.prisma.account.count(),
       this.prisma.order.findMany({
-        take: 5,
+        where: { createdAt: { gte: since }, status: { notIn: lost } },
+        select: { createdAt: true, totalAmount: true },
+      }),
+      this.prisma.order.findMany({
+        take: 6,
         orderBy: { createdAt: 'desc' },
-        include: { buyer: { select: { firstName: true, telegramId: true } } },
+        include: {
+          buyer: { select: { firstName: true, telegramId: true, username: true } },
+          items: true,
+        },
       }),
     ]);
+
+    // Oxirgi 7 kun
+    const series: { date: string; orders: number; revenue: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      series.push({
+        date: dayKey(new Date(Date.now() - i * 24 * 60 * 60 * 1000)),
+        orders: 0,
+        revenue: 0,
+      });
+    }
+    for (const o of weekOrders) {
+      const row = series.find((r) => r.date === dayKey(o.createdAt));
+      if (row) {
+        row.orders += 1;
+        row.revenue += Number(o.totalAmount);
+      }
+    }
+    const today = series[series.length - 1];
+
     return {
       totalUsers,
       totalOrders,
-      totalRevenue: totalRevenue._sum.amount || 0,
+      pendingOrders,
+      completedOrders,
+      totalRevenue: Number(salesAgg._sum.totalAmount || 0), // bajarilgan buyurtmalar summasi
+      totalTopups: Number(topupAgg._sum.amount || 0),
       pendingTopUps,
-      totalAccounts,
-      recentOrders,
+      todayOrders: today.orders,
+      todayRevenue: today.revenue,
+      series,
+      recentOrders: recentOrders.map((o) => this.toAdminOrder(o)),
+    };
+  }
+
+  /** Admin ro'yxati uchun buyurtmani tushunarli ko'rinishga keltiradi */
+  private toAdminOrder(o: any) {
+    const item = o.items?.[0];
+    const cat = item ? getCatalogItem(item.productId) : undefined;
+    const target = String(item?.targetId || '');
+    const [playerId, serverId] = target.split('|');
+    return {
+      id: o.id,
+      orderNumber: o.orderNumber,
+      status: o.status,
+      totalAmount: Number(o.totalAmount),
+      createdAt: o.createdAt,
+      buyer: o.buyer,
+      gameTitle: cat?.gameTitle || item?.account?.title || 'Buyurtma',
+      packageName: cat?.name || item?.account?.rank || item?.productId || '',
+      playerId: playerId || null,
+      serverId: serverId || null,
+      provider: o.provider,
+      providerStatus: o.providerStatus,
     };
   }
 
   async getUsers(page = 1, limit = 20, search?: string) {
+    page = Math.max(1, Number.isFinite(page) ? page : 1);
+    limit = Math.min(100, Math.max(1, Number.isFinite(limit) ? limit : 20));
     const skip = (page - 1) * limit;
-    const where = search
+    const q = (search || '').trim().slice(0, 64);
+    const where: any = q
       ? {
           OR: [
-            { firstName: { contains: search } },
-            { telegramId: { contains: search } },
+            { firstName: { contains: q, mode: 'insensitive' } },
+            { username: { contains: q.replace('@', ''), mode: 'insensitive' } },
+            { telegramId: { contains: q } },
           ],
         }
       : {};
@@ -203,7 +278,7 @@ export class AdminService {
       }),
       this.prisma.user.count({ where }),
     ]);
-    return { users, total, page, totalPages: Math.ceil(total / limit) };
+    return { users, total, page, totalPages: Math.max(1, Math.ceil(total / limit)) };
   }
 
   async blockUser(userId: string) {
@@ -252,23 +327,31 @@ export class AdminService {
   }
 
   async updateUserBalance(userId: string, amount: number, adminId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
-    const newBalance = Number(user.balance) + Number(amount);
-    if (newBalance < 0)
-      throw new BadRequestException('Balance cannot be negative');
+    const delta = Number(amount);
+    if (!Number.isFinite(delta) || !Number.isInteger(delta) || delta === 0)
+      throw new BadRequestException('Summa noto\'g\'ri');
+    if (Math.abs(delta) > 100_000_000)
+      throw new BadRequestException('Summa juda katta');
+
     await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.user.update({
-        where: { id: userId },
-        data: { balance: newBalance },
+      // Atomik: manfiy bo'lsa balans yetarli bo'lgandagina ayiriladi
+      const res = await tx.user.updateMany({
+        where: delta < 0 ? { id: userId, balance: { gte: -delta } } : { id: userId },
+        data: { balance: { increment: delta } },
       });
+      if (res.count !== 1) {
+        const exists = await tx.user.findUnique({ where: { id: userId } });
+        if (!exists) throw new NotFoundException('Foydalanuvchi topilmadi');
+        throw new BadRequestException('Balans yetarli emas');
+      }
+      const updated = await tx.user.findUniqueOrThrow({ where: { id: userId } });
       await tx.transaction.create({
         data: {
           userId,
-          type:
-            amount > 0 ? TransactionType.TOPUP : TransactionType.ESCROW_HOLD,
-          amount: Math.abs(amount),
+          type: TransactionType.ADMIN_ADJUST,
+          amount: Math.abs(delta),
           balanceAfter: updated.balance,
+          providerTransactionId: `adj-${userId}-${Date.now()}`,
         },
       });
     });
@@ -305,10 +388,23 @@ export class AdminService {
     return this.prisma.account.delete({ where: { id } });
   }
 
-  async getOrders(page = 1, limit = 20, status?: string) {
+  async getOrders(page = 1, limit = 20, status?: string, search?: string) {
+    page = Math.max(1, Number.isFinite(page) ? page : 1);
+    limit = Math.min(100, Math.max(1, Number.isFinite(limit) ? limit : 20));
     const skip = (page - 1) * limit;
-    const where = status ? { status: status as any } : {};
-    const [orders, total] = await Promise.all([
+    const where: any = {};
+    if (status) where.status = status as any;
+    const q = (search || '').trim().slice(0, 64);
+    if (q) {
+      where.OR = [
+        { orderNumber: { contains: q, mode: 'insensitive' } },
+        { buyer: { username: { contains: q.replace('@', ''), mode: 'insensitive' } } },
+        { buyer: { firstName: { contains: q, mode: 'insensitive' } } },
+        { buyer: { telegramId: { contains: q } } },
+        { items: { some: { targetId: { contains: q } } } },
+      ];
+    }
+    const [orders, total, grouped] = await Promise.all([
       this.prisma.order.findMany({
         where,
         skip,
@@ -324,14 +420,90 @@ export class AdminService {
         },
       }),
       this.prisma.order.count({ where }),
+      this.prisma.order.groupBy({ by: ['status'], _count: { _all: true } }),
     ]);
-    return { orders, total, page, totalPages: Math.ceil(total / limit) };
+    const counts: Record<string, number> = {};
+    for (const g of grouped) counts[g.status] = g._count._all;
+    return {
+      orders: orders.map((o) => this.toAdminOrder(o)),
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      counts,
+    };
   }
 
   async sendCredentials(orderId: string) {
     return this.prisma.order.update({
       where: { id: orderId },
       data: { status: OrderStatus.CREDENTIALS_SENT, escrowStep: 2 },
+    });
+  }
+
+  /** Qo'lda bajarilgan buyurtmani "yetkazildi" deb belgilaydi (faqat kutilayotgan holatdan) */
+  async fulfillOrder(orderId: string) {
+    const res = await this.prisma.order.updateMany({
+      where: {
+        id: orderId,
+        status: {
+          in: [
+            OrderStatus.ADMIN_REVIEW,
+            OrderStatus.ESCROW_HELD,
+            OrderStatus.CREDENTIALS_SENT,
+            OrderStatus.DISPUTED,
+          ],
+        },
+      },
+      data: {
+        status: OrderStatus.COMPLETED,
+        escrowStep: 3,
+        confirmedAt: new Date(),
+        providerStatus: 'delivered_manual',
+      },
+    });
+    if (res.count !== 1)
+      throw new BadRequestException('Buyurtma allaqachon yakunlangan yoki topilmadi');
+    return { ok: true };
+  }
+
+  /** Buyurtmani bekor qilib, pulni foydalanuvchi balansiga qaytaradi (bir martalik, atomik) */
+  async refundOrder(orderId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) throw new NotFoundException('Buyurtma topilmadi');
+      const res = await tx.order.updateMany({
+        where: {
+          id: orderId,
+          status: {
+            in: [
+              OrderStatus.ADMIN_REVIEW,
+              OrderStatus.ESCROW_HELD,
+              OrderStatus.CREDENTIALS_SENT,
+              OrderStatus.DISPUTED,
+            ],
+          },
+        },
+        data: { status: OrderStatus.REFUNDED, escrowStep: 0, providerStatus: 'refunded_manual' },
+      });
+      if (res.count !== 1)
+        throw new BadRequestException('Bu buyurtmani qaytarib bo\'lmaydi (allaqachon yakunlangan yoki qaytarilgan)');
+
+      const user = await tx.user.update({
+        where: { id: order.buyerId },
+        data: { balance: { increment: order.totalAmount } },
+      });
+      await tx.transaction.create({
+        data: {
+          userId: user.id,
+          type: TransactionType.REFUND,
+          amount: order.totalAmount,
+          balanceAfter: user.balance,
+          orderId: order.id,
+          status: 'COMPLETED',
+          providerTransactionId: 'refund-' + order.id,
+        },
+      });
+      return { ok: true, newBalance: Number(user.balance) };
     });
   }
 
@@ -360,8 +532,18 @@ export class AdminService {
       const request = await tx.topUpRequest.findUnique({
         where: { id: topUpId },
       });
-      if (!request || request.status !== TopUpStatus.PENDING)
-        throw new NotFoundException('Request not found or already processed');
+      if (!request) throw new NotFoundException('So\'rov topilmadi');
+      // Faqat PENDING holatidan o'tadi: ikki marta bosilsa ikkinchisi count=0 bo'ladi
+      const claimed = await tx.topUpRequest.updateMany({
+        where: { id: topUpId, status: TopUpStatus.PENDING },
+        data: {
+          status: TopUpStatus.APPROVED,
+          reviewedByAdminId: adminId,
+          reviewedAt: new Date(),
+        },
+      });
+      if (claimed.count !== 1)
+        throw new BadRequestException('So\'rov allaqachon ko\'rib chiqilgan');
       const user = await tx.user.update({
         where: { id: request.userId },
         data: { balance: { increment: request.amount } },
@@ -374,31 +556,22 @@ export class AdminService {
           balanceAfter: user.balance,
         },
       });
-      return tx.topUpRequest.update({
-        where: { id: topUpId },
-        data: {
-          status: TopUpStatus.APPROVED,
-          reviewedByAdminId: adminId,
-          reviewedAt: new Date(),
-        },
-      });
+      return { ok: true };
     });
   }
 
   async rejectTopUp(topUpId: string, adminId: string) {
-    const request = await this.prisma.topUpRequest.findUnique({
-      where: { id: topUpId },
-    });
-    if (!request || request.status !== TopUpStatus.PENDING)
-      throw new NotFoundException('Request not found or already processed');
-    return this.prisma.topUpRequest.update({
-      where: { id: topUpId },
+    const claimed = await this.prisma.topUpRequest.updateMany({
+      where: { id: topUpId, status: TopUpStatus.PENDING },
       data: {
         status: TopUpStatus.REJECTED,
         reviewedByAdminId: adminId,
         reviewedAt: new Date(),
       },
     });
+    if (claimed.count !== 1)
+      throw new BadRequestException('So\'rov allaqachon ko\'rib chiqilgan yoki topilmadi');
+    return { ok: true };
   }
 
   async resolveDispute(orderId: string) {
