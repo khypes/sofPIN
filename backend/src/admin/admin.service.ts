@@ -11,7 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { verifyTelegramInitData } from '../auth/telegram-init-data';
-import { isAdminTelegramId } from './admin-ids';
+import { getAdminTelegramIds, isAdminTelegramId } from './admin-ids';
 
 // Mavjud bo'lmagan foydalanuvchi uchun taqqoslash (timing hujumiga qarshi); hech kimning paroli emas
 const DUMMY_ARGON_HASH =
@@ -39,7 +39,12 @@ export class AdminService {
   }
 
   getAuthConfig() {
-    return { passwordLogin: this.isPasswordLoginEnabled(), telegramLogin: true };
+    return {
+      passwordLogin: this.isPasswordLoginEnabled(),
+      telegramLogin: true,
+      // Faqat son (ID larning o'zi ko'rsatilmaydi): env o'qilganini tekshirish uchun
+      adminIdsConfigured: getAdminTelegramIds().length,
+    };
   }
 
   async login(email: string, password: string) {
