@@ -22,6 +22,33 @@
         } catch (e) {}
       })();
     </script>
+    <!-- Netlify Badge Removal Script -->
+    <script>
+      (function() {
+        function removeBadges() {
+          try {
+            var badges = document.querySelectorAll('#netlify-badge, .netlify-badge, [data-netlify-badge], a[href*="netlify.com"]');
+            for (var i = 0; i < badges.length; i++) {
+              badges[i].remove();
+            }
+            var all = document.querySelectorAll('div, a, span');
+            for (var j = 0; j < all.length; j++) {
+              var el = all[j];
+              if (el && el.innerText && el.innerText.trim() === 'Powered by Netlify') {
+                var parent = el.closest('div') || el;
+                parent.remove();
+              }
+            }
+          } catch(e) {}
+        }
+        if (window.MutationObserver) {
+          var obs = new MutationObserver(removeBadges);
+          obs.observe(document.documentElement, { childList: true, subtree: true });
+        }
+        window.addEventListener('DOMContentLoaded', removeBadges);
+        window.addEventListener('load', removeBadges);
+      })();
+    </script>
     <!-- Telegram Web App -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->

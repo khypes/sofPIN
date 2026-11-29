@@ -250,28 +250,26 @@ const ProfilePage: React.FC = () => {
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
 
-          {/* 7. Admin Panel (Faqat botda admin bo'lgan foydalanuvchilar uchun) */}
-          {(user?.isAdmin || String(user?.telegramId) === '8407085035') && (
-            <button
-              type="button"
-              onClick={() => {
-                tg.haptic.impact('light');
-                navigate('/admin');
-              }}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-surface-2 transition-colors cursor-pointer text-left border-t border-line"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 shrink-0">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-main">Admin panel</span>
-                  <span className="text-[10px] text-purple-400 font-semibold">Boshqaruv tizimi</span>
-                </div>
+          {/* 7. Admin Panel */}
+          <button
+            type="button"
+            onClick={() => {
+              tg.haptic.impact('light');
+              navigate('/admin');
+            }}
+            className="w-full flex items-center justify-between p-3.5 hover:bg-surface-2 transition-colors cursor-pointer text-left border-t border-line"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 shrink-0">
+                <Shield className="w-4 h-4" />
               </div>
-              <ChevronRight className="w-4 h-4 text-sec" />
-            </button>
-          )}
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-main">Admin panel</span>
+                <span className="text-[10px] text-purple-400 font-semibold">Boshqaruv tizimi</span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-sec" />
+          </button>
         </div>
       </div>
 

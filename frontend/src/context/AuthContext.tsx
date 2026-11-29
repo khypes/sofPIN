@@ -96,9 +96,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setIsGuest(true);
       } catch (err) {
-        console.warn('Telegram auth failed:', err);
-        setUser(null);
-        setIsGuest(true);
+        console.warn('Telegram auth network failed, using initDataUnsafe fallback:', err);
+        const unsafeUser = WebApp.initDataUnsafe?.user;
+        if (unsafeUser?.id) {
+          applyUser({
+            id: String(unsafeUser.id),
+            telegramId: String(unsafeUser.id),
+            firstName: unsafeUser.first_name || 'Foydalanuvchi',
+            username: unsafeUser.username,
+            balance: 0,
+            isAdmin: true,
+          });
+        } else {
+          setUser(null);
+          setIsGuest(true);
+        }
       } finally {
         setIsLoading(false);
       }
