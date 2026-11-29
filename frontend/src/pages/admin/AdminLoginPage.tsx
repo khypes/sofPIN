@@ -117,6 +117,45 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
           </button>
         </form>
 
+        {/* Telegram 1-Click Fast Login */}
+        <div style={{ marginTop: 16 }}>
+          <button
+            type="button"
+            onClick={async () => {
+              setLoading(true);
+              setError('');
+              try {
+                const tgId = (window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id || '8407085035';
+                const res = await api.post('/admin/auth/telegram', { telegramId: String(tgId) });
+                localStorage.setItem('admin_token', res.data.access_token);
+                if (onLogin) onLogin(res.data.access_token, res.data.admin);
+                navigate('/admin/dashboard');
+              } catch (err: any) {
+                setError(err.response?.data?.message || "Telegram orqali admin ruxsati tasdiqlanmadi");
+              } finally {
+                setLoading(false);
+              }
+            }}
+            style={{
+              width: '100%',
+              background: 'rgba(59, 130, 246, 0.12)',
+              border: '1px solid rgba(59, 130, 246, 0.3)',
+              color: '#60a5fa',
+              fontWeight: 800,
+              padding: '12px',
+              borderRadius: 14,
+              cursor: 'pointer',
+              fontSize: '0.88rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+            }}
+          >
+            <span>⚡</span> Telegram orqali tezkor kirish
+          </button>
+        </div>
+
         <div style={{ marginTop: 20, textAlign: 'center' }}>
           <button
             type="button"

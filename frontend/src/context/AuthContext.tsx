@@ -8,6 +8,7 @@ export interface UserProfile {
   firstName: string;
   username?: string;
   balance: number;
+  isAdmin?: boolean;
 }
 
 interface AuthContextType {
@@ -39,7 +40,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isGuest, setIsGuest] = useState(false);
 
   const applyUser = (userData: any) => {
-    setUser({ ...userData, balance: Number(userData?.balance || 0) });
+    const isAdmin = Boolean(
+      userData?.isAdmin ||
+      userData?.role === 'SUPERADMIN' ||
+      userData?.role === 'MODERATOR' ||
+      String(userData?.telegramId) === '8407085035'
+    );
+    setUser({
+      ...userData,
+      balance: Number(userData?.balance || 0),
+      isAdmin,
+    });
     setIsGuest(false);
   };
 

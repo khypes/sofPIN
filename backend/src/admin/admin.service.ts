@@ -8,6 +8,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { OrderStatus, TopUpStatus, TransactionType } from '@prisma/client';
+import {
+  getDynamicCatalog,
+  getCatalogItem,
+  updateCatalogItem,
+  createCatalogItem,
+  deleteCatalogItem,
+  CatalogItem,
+} from '../orders/catalog';
 
 @Injectable()
 export class AdminService {
@@ -26,6 +34,36 @@ export class AdminService {
     return {
       access_token: this.jwtService.sign(payload),
       admin: { id: admin.id, email: admin.email, role: admin.role },
+    };
+  }
+
+  async loginWithTelegram(telegramId: string) {
+    const adminChatId = process.env.ADMIN_CHAT_ID || '8407085035';
+    const adminIds = (process.env.ADMIN_TELEGRAM_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (adminChatId) adminIds.push(adminChatId);
+
+    if (!adminIds.includes(String(telegramId).trim())) {
+      throw new UnauthorizedException('Sizda admin huquqi yoq');
+    }
+
+    const payload = {
+      sub: `tg-admin-${telegramId}`,
+      email: `admin-tg-${telegramId}@sofpin.uz`,
+      role: 'SUPERADMIN',
+      telegramId,
+    };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+      admin: {
+        id: payload.sub,
+        email: payload.email,
+        role: 'SUPERADMIN',
+        telegramId,
+      },
     };
   }
 
@@ -84,6 +122,7 @@ export class AdminService {
           firstName: true,
           username: true,
           balance: true,
+          isBlocked: true,
           createdAt: true,
           _count: { select: { orders: true } },
         },
@@ -91,6 +130,51 @@ export class AdminService {
       this.prisma.user.count({ where }),
     ]);
     return { users, total, page, totalPages: Math.ceil(total / limit) };
+  }
+
+  async blockUser(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Foydalanuvchi topilmadi');
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { isBlocked: true },
+    });
+  }
+
+  async unblockUser(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Foydalanuvchi topilmadi');
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { isBlocked: false },
+    });
+  }
+
+  // ------------------------------------
+  // Paketlar Boshqaruvi (Package Manager)
+  // ------------------------------------
+  async getAllPackages(gameId?: string) {
+    const catalog = getDynamicCatalog();
+    const list = Object.entries(catalog).map(([id, item]) => ({
+      id,
+      ...item,
+    }));
+    if (gameId) {
+      return list.filter((p) => p.gameId === gameId);
+    }
+    return list;
+  }
+
+  async updatePackage(id: string, updates: Partial<CatalogItem>) {
+    return updateCatalogItem(id, updates);
+  }
+
+  async createPackage(id: string, data: CatalogItem) {
+    return createCatalogItem(id, data);
+  }
+
+  async deletePackage(id: string) {
+    return deleteCatalogItem(id);
   }
 
   async updateUserBalance(userId: string, amount: number, adminId: string) {

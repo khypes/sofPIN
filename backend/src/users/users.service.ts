@@ -33,4 +33,24 @@ export class UsersService {
   async findById(id: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { id } });
   }
+
+  checkIsAdmin(telegramId?: string | null): boolean {
+    if (!telegramId) return false;
+    const adminChatId = process.env.ADMIN_CHAT_ID || '8407085035';
+    const adminIds = (process.env.ADMIN_TELEGRAM_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (adminChatId) adminIds.push(adminChatId.trim());
+    return adminIds.includes(String(telegramId).trim());
+  }
+
+  async findUserProfile(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) return null;
+    return {
+      ...user,
+      isAdmin: this.checkIsAdmin(user.telegramId),
+    };
+  }
 }

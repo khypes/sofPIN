@@ -9,6 +9,6 @@ export class UsersController {
 
   @Get('me')
   async getMe(@Request() req) {
-    return this.usersService.findById(req.user.id);
+    return this.usersService.findUserProfile(req.user.id);
   }
 }

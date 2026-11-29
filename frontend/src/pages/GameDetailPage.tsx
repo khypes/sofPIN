@@ -97,12 +97,17 @@ export const GameDetailPage: React.FC = () => {
     try { return raw ? JSON.parse(raw) : []; } catch { return []; }
   });
 
-  // Fetch real balance
+  // Fetch real balance & dynamic packages catalog
+  const [serverCatalog, setServerCatalog] = useState<Record<string, any>>({});
   useEffect(() => {
     api.get('/wallet/balance').then((res) => {
       if (res.data?.balance !== undefined) {
         setUserBalance(Number(res.data.balance));
       }
+    }).catch(() => {});
+
+    api.get('/games/catalog').then((res) => {
+      if (res.data) setServerCatalog(res.data);
     }).catch(() => {});
   }, []);
 
@@ -234,7 +239,20 @@ export const GameDetailPage: React.FC = () => {
     }
   };
 
-  const packages = getPackages();
+  const rawPackages = getPackages();
+  const packages = rawPackages.map((p) => {
+    const override = serverCatalog[p.id];
+    if (override) {
+      return {
+        ...p,
+        price: override.price !== undefined ? Number(override.price) : p.price,
+        inStock: override.inStock !== undefined ? Boolean(override.inStock) : p.inStock,
+        name: override.name || p.name,
+        iconImg: override.imageUrl || override.iconImg || p.iconImg,
+      };
+    }
+    return p;
+  });
   const starsQty = Math.floor(Number(starsQtyStr));
   const starsQtyValid = starsQty >= STARS_MIN && starsQty <= STARS_MAX;
   const customStarsPack: PackageItem | undefined =

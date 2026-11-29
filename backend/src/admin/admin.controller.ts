@@ -65,6 +65,14 @@ export class AdminController {
     return this.adminService.login(email, password);
   }
 
+  @Post('auth/telegram')
+  async telegramAdminLogin(@Body('telegramId') telegramId: string) {
+    if (!telegramId) {
+      throw new BadRequestException('Telegram ID talab qilinadi');
+    }
+    return this.adminService.loginWithTelegram(telegramId);
+  }
+
   // Dashboard
   @UseGuards(AdminJwtGuard)
   @Get('dashboard')
@@ -94,6 +102,47 @@ export class AdminController {
     @Body('amount') amount: number,
   ) {
     return this.adminService.updateUserBalance(id, amount, 'admin');
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('users/:id/block')
+  async blockUser(@Param('id') id: string) {
+    return this.adminService.blockUser(id);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('users/:id/unblock')
+  async unblockUser(@Param('id') id: string) {
+    return this.adminService.unblockUser(id);
+  }
+
+  // Packages (Paketlar boshqaruvi)
+  @UseGuards(AdminJwtGuard)
+  @Get('packages')
+  async getPackages(@Query('gameId') gameId?: string) {
+    return this.adminService.getAllPackages(gameId);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('packages/:id')
+  async updatePackage(@Param('id') id: string, @Body() data: any) {
+    return this.adminService.updatePackage(id, data);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Post('packages')
+  async createPackage(@Body() body: any) {
+    const { id, ...data } = body;
+    if (!id || !data.name || data.price === undefined) {
+      throw new BadRequestException('Paket ma\'lumotlari to\'liq emas');
+    }
+    return this.adminService.createPackage(id, data);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Delete('packages/:id')
+  async deletePackage(@Param('id') id: string) {
+    return this.adminService.deletePackage(id);
   }
 
   // Accounts

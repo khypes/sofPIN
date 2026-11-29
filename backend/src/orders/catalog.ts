@@ -20,6 +20,8 @@ export interface CatalogItem {
   price: number; // so'm
   productType: ProductType;
   inStock: boolean;
+  imageUrl?: string;
+  badge?: 'popular' | 'best_value';
 }
 
 const item = (
@@ -145,3 +147,99 @@ export function getPromoPercent(code?: string): number {
   }
   return 0;
 }
+
+// -------------------------------------------------------------
+// Dinamik Paket Boshqaruvi (Admin Panel orqali narx, rasm, holat)
+// -------------------------------------------------------------
+import * as fs from 'fs';
+import * as path from 'path';
+
+const OVERRIDES_FILE = path.resolve(process.cwd(), 'catalog_overrides.json');
+
+let dynamicOverrides: Record<string, Partial<CatalogItem> & { isDeleted?: boolean }> = {};
+
+function initOverrides() {
+  try {
+    if (fs.existsSync(OVERRIDES_FILE)) {
+      const raw = fs.readFileSync(OVERRIDES_FILE, 'utf-8');
+      dynamicOverrides = JSON.parse(raw);
+    }
+  } catch (e) {
+    console.warn('[Catalog] Failed to load catalog_overrides.json', e);
+  }
+}
+initOverrides();
+
+function persistOverrides() {
+  try {
+    fs.writeFileSync(OVERRIDES_FILE, JSON.stringify(dynamicOverrides, null, 2), 'utf-8');
+  } catch (e) {
+    console.error('[Catalog] Failed to save catalog_overrides.json', e);
+  }
+}
+
+export function getDynamicCatalog(): Record<string, CatalogItem> {
+  const result: Record<string, CatalogItem> = {};
+  for (const [id, base] of Object.entries(CATALOG)) {
+    const override = dynamicOverrides[id];
+    if (override?.isDeleted) continue;
+    result[id] = {
+      ...base,
+      ...(override || {}),
+    };
+  }
+  // Maxsus yangi qo'shilgan paketlar
+  for (const [id, override] of Object.entries(dynamicOverrides)) {
+    if (!CATALOG[id] && !override.isDeleted && override.name && override.price !== undefined) {
+      result[id] = override as CatalogItem;
+    }
+  }
+  return result;
+}
+
+export function getCatalogItem(id: string): CatalogItem | undefined {
+  const override = dynamicOverrides[id];
+  if (override?.isDeleted) return undefined;
+  const base = CATALOG[id];
+  if (!base) {
+    if (override && override.name && override.price !== undefined) {
+      return override as CatalogItem;
+    }
+    return undefined;
+  }
+  return {
+    ...base,
+    ...(override || {}),
+  };
+}
+
+export function updateCatalogItem(id: string, updates: Partial<CatalogItem>): CatalogItem {
+  dynamicOverrides[id] = {
+    ...(dynamicOverrides[id] || {}),
+    ...updates,
+    isDeleted: false,
+  };
+  persistOverrides();
+  const updated = getCatalogItem(id);
+  if (!updated) throw new Error('Package update failed');
+  return updated;
+}
+
+export function createCatalogItem(id: string, data: CatalogItem): CatalogItem {
+  dynamicOverrides[id] = {
+    ...data,
+    isDeleted: false,
+  };
+  persistOverrides();
+  return getCatalogItem(id)!;
+}
+
+export function deleteCatalogItem(id: string): boolean {
+  dynamicOverrides[id] = {
+    ...(dynamicOverrides[id] || {}),
+    isDeleted: true,
+  };
+  persistOverrides();
+  return true;
+}
+

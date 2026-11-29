@@ -1,22 +1,75 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-const C = { bg: '#0d0f1e', card: '#161830', card2: '#1a1d38', border: '#2a2f5e', accent: '#6F78F0', text: '#F5F5FF', muted: '#7880b0', green: '#22c55e', yellow: '#facc15', red: '#f43f5e' };
+const C = {
+  bg: '#0a0d18',
+  card: '#12162a',
+  cardSubtle: '#171c35',
+  border: '#21284a',
+  accent: '#2563eb',
+  text: '#f8fafc',
+  muted: '#8e9aba',
+  green: '#10b981',
+  yellow: '#f59e0b',
+  purple: '#8b5cf6',
+  red: '#ef4444',
+};
 
-const StatCard: React.FC<{ label: string; value: string | number; icon: React.ReactNode; color: string; sub?: string }> = ({ label, value, icon, color, sub }) => (
-  <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '20px', position: 'relative', overflow: 'hidden' }}>
-    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: color, borderRadius: '20px 20px 0 0' }} />
-    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-      <div style={{ width: 44, height: 44, background: `${color}18`, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color }}>{icon}</div>
+const StatCard: React.FC<{
+  label: string;
+  value: string | number;
+  icon: string;
+  color: string;
+  sub?: string;
+  onClick?: () => void;
+}> = ({ label, value, icon, color, sub, onClick }) => (
+  <div
+    onClick={onClick}
+    style={{
+      background: C.card,
+      border: `1px solid ${C.border}`,
+      borderRadius: 22,
+      padding: '20px',
+      position: 'relative',
+      overflow: 'hidden',
+      cursor: onClick ? 'pointer' : 'default',
+      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+    }}
+  >
+    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: color }} />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          background: `${color}18`,
+          borderRadius: 14,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.3rem',
+        }}
+      >
+        {icon}
+      </div>
+      {onClick && <span style={{ fontSize: '0.75rem', color: C.muted }}>Batafsil →</span>}
     </div>
-    <p style={{ color: C.muted, fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>{label}</p>
-    <h2 style={{ color: C.text, fontSize: '1.8rem', fontWeight: 900, marginBottom: 2 }}>{value}</h2>
-    {sub && <p style={{ color: C.muted, fontSize: '0.72rem' }}>{sub}</p>}
+    <p style={{ color: C.muted, fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px', margin: '0 0 4px' }}>
+      {label}
+    </p>
+    <h2 style={{ color: C.text, fontSize: '1.75rem', fontWeight: 900, margin: '0 0 4px', letterSpacing: '-0.5px' }}>
+      {value}
+    </h2>
+    {sub && <p style={{ color: color, fontSize: '0.74rem', fontWeight: 700, margin: 0 }}>{sub}</p>}
   </div>
 );
 
-interface AdminDashboardPageProps { adminApi: any; }
+interface AdminDashboardPageProps {
+  adminApi: any;
+}
 
-const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ adminApi }) => {
+export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ adminApi }) => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,45 +78,217 @@ const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ adminApi }) => 
       try {
         const res = await adminApi.get('/admin/dashboard');
         setStats(res.data);
-      } catch (e) {} finally { setLoading(false); }
+      } catch (e) {
+        console.error('Failed to load dashboard stats', e);
+      } finally {
+        setLoading(false);
+      }
     };
     load();
-    const t = setInterval(load, 15000);
+    const t = setInterval(load, 20000);
     return () => clearInterval(t);
-  }, []);
+  }, [adminApi]);
 
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300 }}><div style={{ width: 40, height: 40, border: `3px solid ${C.border}`, borderTopColor: C.accent, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }}/></div>;
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 320 }}>
+        <div style={{ width: 40, height: 40, border: `3px solid ${C.border}`, borderTopColor: C.accent, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      </div>
+    );
+  }
 
   return (
     <div>
-      <h1 style={{ color: C.text, fontSize: '1.4rem', fontWeight: 900, marginBottom: 4 }}>Dashboard</h1>
-      <p style={{ color: C.muted, fontSize: '0.82rem', marginBottom: 24 }}>Tizim statistikasi</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 32 }}>
-        <StatCard label="Foydalanuvchilar" value={stats?.totalUsers ?? 0} color={C.accent} icon={<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="2"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>} />
-        <StatCard label="Buyurtmalar" value={stats?.totalOrders ?? 0} color={C.green} icon={<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>} />
-        <StatCard label="Kutilayotgan to'lovlar" value={stats?.pendingTopUps ?? 0} color={C.yellow} sub="Tasdiqlash kerak" icon={<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/><path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>} />
-        <StatCard label="Akkauntlar" value={stats?.totalAccounts ?? 0} color="#a855f7" icon={<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="2"/><path d="M9 9h6M9 12h6M9 15h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>} />
-        <StatCard label="Umumiy daromad" value={`${(Number(stats?.totalRevenue) || 0).toLocaleString('uz-UZ')} UZS`} color={C.green} icon={<svg width="22" height="22" fill="none" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>} />
+      {/* Title */}
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ color: C.text, fontSize: '1.5rem', fontWeight: 900, margin: '0 0 4px', letterSpacing: '-0.3px' }}>
+          Tizim Holati va Ko'rsatkichlar
+        </h1>
+        <p style={{ color: C.muted, fontSize: '0.82rem', margin: 0 }}>
+          sofPIN platformasining real vaqtdagi faoliyat ko'rsatkichlari
+        </p>
       </div>
 
-      {/* Recent Orders */}
+      {/* KPI Cards Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginBottom: 28 }}>
+        <StatCard
+          label="Foydalanuvchilar"
+          value={stats?.totalUsers ?? 0}
+          color={C.accent}
+          icon="👥"
+          onClick={() => navigate('/admin/users')}
+          sub="Hisoblarni boshqarish"
+        />
+        <StatCard
+          label="Buyurtmalar"
+          value={stats?.totalOrders ?? 0}
+          color={C.green}
+          icon="🛍️"
+          onClick={() => navigate('/admin/orders')}
+          sub="Barcha xaridlar"
+        />
+        <StatCard
+          label="Kutilayotgan to'lovlar"
+          value={stats?.pendingTopUps ?? 0}
+          color={C.yellow}
+          icon="💳"
+          onClick={() => navigate('/admin/topups')}
+          sub="Tasdiqlash kerak"
+        />
+        <StatCard
+          label="Paketlar & Narxlar"
+          value="Katalog"
+          color={C.purple}
+          icon="📦"
+          onClick={() => navigate('/admin/packages')}
+          sub="Rasm va narxlarni tahrirlash"
+        />
+        <StatCard
+          label="Umumiy Daromad"
+          value={`${(Number(stats?.totalRevenue) || 0).toLocaleString('uz-UZ')} UZS`}
+          color={C.green}
+          icon="💰"
+          sub="Platforma aylanmasi"
+        />
+      </div>
+
+      {/* Quick Action Shortcuts */}
+      <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, marginBottom: 24 }}>
+        <h3 style={{ color: C.text, fontSize: '0.95rem', fontWeight: 800, margin: '0 0 14px' }}>
+          Tezkor Harakatlar
+        </h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+          <button
+            onClick={() => navigate('/admin/packages')}
+            style={{
+              background: C.cardSubtle,
+              border: `1px solid ${C.border}`,
+              borderRadius: 14,
+              padding: '14px',
+              color: C.text,
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '1.2rem' }}>📦</span>
+            <div>
+              <div>Paketlarni boshqarish</div>
+              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Narx va rasmlar</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => navigate('/admin/users')}
+            style={{
+              background: C.cardSubtle,
+              border: `1px solid ${C.border}`,
+              borderRadius: 14,
+              padding: '14px',
+              color: C.text,
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '1.2rem' }}>👥</span>
+            <div>
+              <div>Foydalanuvchi qidirish</div>
+              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Balans va bloklash</div>
+            </div>
+          </button>
+
+          <button
+            onClick={() => navigate('/admin/topups')}
+            style={{
+              background: C.cardSubtle,
+              border: `1px solid ${C.border}`,
+              borderRadius: 14,
+              padding: '14px',
+              color: C.text,
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: '1.2rem' }}>💳</span>
+            <div>
+              <div>To'lovlarni tasdiqlash</div>
+              <div style={{ fontSize: '0.68rem', color: C.muted, fontWeight: 600 }}>Kutilayotgan cheklar</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Recent Orders List */}
       {stats?.recentOrders?.length > 0 && (
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.border}` }}>
-            <h3 style={{ color: C.text, fontWeight: 800, fontSize: '0.95rem' }}>So'nggi buyurtmalar</h3>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <h3 style={{ color: C.text, fontWeight: 800, fontSize: '0.95rem', margin: 0 }}>So'nggi buyurtmalar</h3>
+            <button
+              onClick={() => navigate('/admin/orders')}
+              style={{ background: 'none', border: 'none', color: '#60a5fa', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Barchasini ko'rish →
+            </button>
           </div>
-          {stats.recentOrders.map((order: any) => (
-            <div key={order.id} style={{ padding: '14px 20px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          {stats.recentOrders.map((order: any, idx: number) => (
+            <div
+              key={order.id}
+              style={{
+                padding: '14px 20px',
+                borderBottom: idx < stats.recentOrders.length - 1 ? `1px solid ${C.border}` : 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
               <div>
-                <p style={{ color: C.text, fontWeight: 700, fontSize: '0.85rem' }}>{order.buyer?.firstName || 'Noma\'lum'}</p>
-                <p style={{ color: C.muted, fontSize: '0.72rem' }}>ID: {order.buyer?.telegramId}</p>
+                <p style={{ color: C.text, fontWeight: 800, fontSize: '0.86rem', margin: '0 0 2px' }}>
+                  {order.buyer?.firstName || 'Mijoz'}
+                </p>
+                <p style={{ color: C.muted, fontSize: '0.72rem', margin: 0 }}>
+                  Telegram ID: {order.buyer?.telegramId}
+                </p>
               </div>
-              <span style={{ background: order.status === 'COMPLETED' ? 'rgba(34,197,94,0.15)' : order.status === 'PENDING' ? 'rgba(250,204,21,0.15)' : 'rgba(111,120,240,0.15)', color: order.status === 'COMPLETED' ? C.green : order.status === 'PENDING' ? C.yellow : C.accent, padding: '4px 10px', borderRadius: 9999, fontSize: '0.7rem', fontWeight: 700 }}>{order.status}</span>
+              <span
+                style={{
+                  background:
+                    order.status === 'COMPLETED'
+                      ? 'rgba(16,185,129,0.15)'
+                      : order.status === 'PENDING'
+                      ? 'rgba(245,158,11,0.15)'
+                      : 'rgba(37,99,235,0.15)',
+                  color:
+                    order.status === 'COMPLETED'
+                      ? C.green
+                      : order.status === 'PENDING'
+                      ? C.yellow
+                      : '#60a5fa',
+                  padding: '4px 10px',
+                  borderRadius: 20,
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                }}
+              >
+                {order.status}
+              </span>
             </div>
           ))}
         </div>
       )}
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 };

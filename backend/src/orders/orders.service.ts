@@ -11,6 +11,7 @@ import {
   STARS_MIN,
   STARS_UNIT_PRICE,
   getPromoPercent,
+  getCatalogItem,
 } from './catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -412,7 +413,7 @@ export class OrdersService {
       packageName = item.name;
       storedProductId = `tg-stars-custom:${qty}`;
     } else {
-      item = CATALOG[dto.packageId];
+      item = getCatalogItem(dto.packageId);
       if (!item) throw new BadRequestException('Paket topilmadi');
       if (!item.inStock || item.price <= 0) {
         throw new BadRequestException('Bu paket hozircha mavjud emas');

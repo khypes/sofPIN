@@ -25,6 +25,7 @@ import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminTopUpPage from './pages/admin/AdminTopUpPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminAccountsPage from './pages/admin/AdminAccountsPage';
+import AdminPackagesPage from './pages/admin/AdminPackagesPage';
 import adminApi from './adminApi';
 
 const queryClient = new QueryClient();
@@ -73,6 +74,7 @@ const AppContent: React.FC = () => {
         <Route path="dashboard" element={<AdminDashboardPage adminApi={adminApi} />} />
         <Route path="orders" element={<AdminOrdersPage adminApi={adminApi} />} />
         <Route path="topups" element={<AdminTopUpPage adminApi={adminApi} />} />
+        <Route path="packages" element={<AdminPackagesPage adminApi={adminApi} />} />
         <Route path="users" element={<AdminUsersPage adminApi={adminApi} />} />
         <Route path="accounts" element={<AdminAccountsPage adminApi={adminApi} />} />
       </Route>

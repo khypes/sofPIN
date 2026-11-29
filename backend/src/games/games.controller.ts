@@ -1,9 +1,15 @@
 import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
 import { GamesService } from './games.service';
+import { getDynamicCatalog } from '../orders/catalog';
 
 @Controller('games')
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
+
+  @Get('catalog')
+  async getFullCatalog() {
+    return getDynamicCatalog();
+  }
 
   @Get(':id')
   async getGame(@Param('id') id: string) {
