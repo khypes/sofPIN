@@ -72,10 +72,10 @@ export class BotService implements OnModuleInit {
 
         const text =
           `⚡️ <b>Xush kelibsiz, ${name}</b>\n\n` +
-          `Bu <b>FastPAY</b> — donatni kutmasdan olishning eng tez yo'li.\n\n` +
-          `⚡️ <b>Qulay interfeys</b>\n` +
-          `⚡️ <b>Qulay to'lov</b>\n` +
-          `⚡️ <b>To'liq avtomatlashtirilgan xizmat</b>\n\n` +
+          `Bu <b>sofPIN</b> — o'yin valyutalari va raqamli tovarlarni eng tez va xavfsiz xarid qilish platformasi.\n\n` +
+          `⚡️ <b>Qulay va silliq interfeys</b>\n` +
+          `⚡️ <b>Xavfsiz to'lov tizimi</b>\n` +
+          `⚡️ <b>Tezkor avtomatlashtirilgan yetkazish</b>\n\n` +
           `Pastdagi tugmani bosing va hoziroq boshlang 👇`;
 
         const keyboard = {
@@ -87,11 +87,11 @@ export class BotService implements OnModuleInit {
               },
             ],
             [
-              { text: '📢 Yangiliklar ↗', url: 'https://t.me/FastUC_news' },
-              { text: '💬 Sharhlar ↗', url: 'https://t.me/FastUC_reviews' },
+              { text: '📢 Yangiliklar ↗', url: 'https://t.me/sofpin_news' },
+              { text: '💬 Sharhlar ↗', url: 'https://t.me/sofpin_reviews' },
             ],
             [
-              { text: '🎧 Qo\'llab-quvvatlash ↗', url: 'https://t.me/FastUC_support' },
+              { text: '🎧 Qo\'llab-quvvatlash ↗', url: 'https://t.me/sofpin_support' },
             ],
           ],
         };
