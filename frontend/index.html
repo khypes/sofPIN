@@ -22,31 +22,54 @@
         } catch (e) {}
       })();
     </script>
-    <!-- Netlify Badge Removal Script -->
+    <!-- Netlify "Powered by" badge'ni olib tashlash (shadow DOM va iframe ichidagisini ham) -->
     <script>
-      (function() {
-        function removeBadges() {
+      (function () {
+        var RE = /netlify/i;
+        function isBadge(el) {
           try {
-            var badges = document.querySelectorAll('#netlify-badge, .netlify-badge, [data-netlify-badge], a[href*="netlify.com"]');
-            for (var i = 0; i < badges.length; i++) {
-              badges[i].remove();
+            if (!el || el === document.documentElement || el === document.body) return false;
+            if (el.id === 'root' || (el.closest && el.closest('#root'))) return false;
+            if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' || el.tagName === 'META') return false;
+            if (RE.test(el.id || '') || RE.test(typeof el.className === 'string' ? el.className : '')) return true;
+            if (el.tagName === 'IFRAME' && RE.test(el.src || '')) return true;
+            if (el.tagName === 'A' && RE.test(el.href || '')) return true;
+            if (el.shadowRoot) {
+              var inner = el.shadowRoot.innerHTML || '';
+              if (RE.test(inner)) return true;
             }
-            var all = document.querySelectorAll('div, a, span');
-            for (var j = 0; j < all.length; j++) {
-              var el = all[j];
-              if (el && el.innerText && el.innerText.trim() === 'Powered by Netlify') {
-                var parent = el.closest('div') || el;
-                parent.remove();
+            var t = (el.textContent || '').trim();
+            if (t.length < 60 && /powered by netlify/i.test(t)) return true;
+          } catch (e) {}
+          return false;
+        }
+        function sweep() {
+          try {
+            var kids = document.body ? document.body.children : [];
+            for (var i = kids.length - 1; i >= 0; i--) {
+              if (isBadge(kids[i])) kids[i].remove();
+            }
+            var links = document.querySelectorAll('a[href*="netlify.com"], iframe[src*="netlify"], [id*="netlify" i], [class*="netlify" i]');
+            for (var j = 0; j < links.length; j++) {
+              var host = links[j];
+              // eng yaqin position:fixed ota-elementni topib, o'shani olib tashlaymiz
+              var n = host, target = host;
+              while (n && n !== document.body) {
+                var cs = getComputedStyle(n);
+                if (cs.position === 'fixed') { target = n; break; }
+                n = n.parentElement;
               }
+              if (!(target.closest && target.closest('#root') && target === host)) target.remove();
             }
-          } catch(e) {}
+          } catch (e) {}
         }
         if (window.MutationObserver) {
-          var obs = new MutationObserver(removeBadges);
-          obs.observe(document.documentElement, { childList: true, subtree: true });
+          new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true });
         }
-        window.addEventListener('DOMContentLoaded', removeBadges);
-        window.addEventListener('load', removeBadges);
+        document.addEventListener('DOMContentLoaded', sweep);
+        window.addEventListener('load', sweep);
+        var n = 0;
+        var iv = setInterval(function () { sweep(); if (++n > 40) clearInterval(iv); }, 500);
       })();
     </script>
     <!-- Telegram Web App -->

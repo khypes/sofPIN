@@ -1,3 +1,4 @@
+import { isAdminTelegramId } from '../admin/admin-ids';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { User } from '@prisma/client';
@@ -35,14 +36,7 @@ export class UsersService {
   }
 
   checkIsAdmin(telegramId?: string | null): boolean {
-    if (!telegramId) return false;
-    const adminChatId = process.env.ADMIN_CHAT_ID || '8407085035';
-    const adminIds = (process.env.ADMIN_TELEGRAM_IDS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (adminChatId) adminIds.push(adminChatId.trim());
-    return adminIds.includes(String(telegramId).trim());
+    return isAdminTelegramId(telegramId);
   }
 
   async findUserProfile(id: string) {

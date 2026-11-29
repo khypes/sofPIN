@@ -40,12 +40,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isGuest, setIsGuest] = useState(false);
 
   const applyUser = (userData: any) => {
-    const isAdmin = Boolean(
-      userData?.isAdmin ||
-      userData?.role === 'SUPERADMIN' ||
-      userData?.role === 'MODERATOR' ||
-      String(userData?.telegramId) === '8407085035'
-    );
+    // Admin huquqi faqat serverdan keladi (ADMIN_TELEGRAM_IDS), klientda hech qachon taxmin qilinmaydi
+    const isAdmin = userData?.isAdmin === true;
     setUser({
       ...userData,
       balance: Number(userData?.balance || 0),
@@ -105,7 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             firstName: unsafeUser.first_name || 'Foydalanuvchi',
             username: unsafeUser.username,
             balance: 0,
-            isAdmin: true,
+            isAdmin: false,
           });
         } else {
           setUser(null);

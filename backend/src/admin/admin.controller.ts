@@ -12,7 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { isAdminTelegramId } from './admin-ids';
 
 // Simple admin guard - checks if user has admin role in JWT
 import {
@@ -42,6 +42,9 @@ export class AdminJwtGuard implements CanActivate {
       });
       if (payload.role !== 'SUPERADMIN' && payload.role !== 'MODERATOR')
         throw new UnauthorizedException();
+      // Telegram orqali olingan token: admin ro'yxatdan chiqarilsa darhol bekor bo'ladi
+      if (payload.telegramId && !isAdminTelegramId(payload.telegramId))
+        throw new UnauthorizedException();
       request.user = payload;
       return true;
     } catch {
@@ -65,12 +68,28 @@ export class AdminController {
     return this.adminService.login(email, password);
   }
 
+  @Get('auth/config')
+  authConfig() {
+    return this.adminService.getAuthConfig();
+  }
+
   @Post('auth/telegram')
-  async telegramAdminLogin(@Body('telegramId') telegramId: string) {
-    if (!telegramId) {
-      throw new BadRequestException('Telegram ID talab qilinadi');
+  async telegramAdminLogin(@Body('initData') initData: string) {
+    if (!initData) {
+      throw new BadRequestException('Telegram initData talab qilinadi');
     }
-    return this.adminService.loginWithTelegram(telegramId);
+    return this.adminService.loginWithTelegram(initData);
+  }
+
+  // Token hali ham admin tokenmi? (frontend shu bilan panelni ko'rsatish-ko'rsatmaslikni hal qiladi)
+  @UseGuards(AdminJwtGuard)
+  @Get('auth/me')
+  async me(@Request() req) {
+    return {
+      id: req.user.sub,
+      role: req.user.role,
+      telegramId: req.user.telegramId ?? null,
+    };
   }
 
   // Dashboard

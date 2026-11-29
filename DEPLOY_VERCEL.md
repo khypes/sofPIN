@@ -64,7 +64,16 @@ curl "https://api.telegram.org/bot$TOKEN/getWebhookInfo"   # url chiqishi, last_
 ```
 Bot `/start` xabaridagi "Xaridni boshlash" tugmasi `FRONTEND_URL` ga ochiladi.
 
-## 5. Admin yaratish
+## 5. Admin kirishi (Telegram orqali)
+Backend env'ga o'z Telegram ID ingizni qo'ying (`@userinfobot` dan oling) va redeploy qiling:
+```
+ADMIN_TELEGRAM_IDS=123456789
+```
+Shundan so'ng Mini App'ni o'zingizning akkauntingizdan oching: **Profil → Admin panel** tugmasi faqat sizga ko'rinadi.
+Boshqa foydalanuvchilar uchun tugma ham, `/admin` sahifasi ham ochilmaydi. ID kodda yozilmaydi.
+
+## 5.1 Parol bilan admin (ixtiyoriy, standart: o'chiq)
+
 Parol kodda yo'q, siz berasiz (kamida 12 belgi):
 ```bash
 cd backend

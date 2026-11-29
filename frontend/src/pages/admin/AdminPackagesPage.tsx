@@ -255,7 +255,7 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
 
       {/* Search & Counter Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <div style={{ position: 'relative', width: 280 }}>
+        <div style={{ position: 'relative', width: 'min(280px, 100%)' }}>
           <input
             type="text"
             value={search}
@@ -289,7 +289,7 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
           Paketlar topilmadi
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: 14 }}>
           {filtered.map((pack) => {
             const currentPrice = editedPrices[pack.id] !== undefined ? editedPrices[pack.id] : pack.price;
             const hasPriceChanged = editedPrices[pack.id] !== undefined && editedPrices[pack.id] !== pack.price;
@@ -485,13 +485,15 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
           }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setImageModalPack(null);
           }}
         >
-          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 24, width: '100%', maxWidth: 440 }}>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 24, width: '100%', maxWidth: 440, margin: 'auto' }}>
             <h3 style={{ color: C.text, fontSize: '1.15rem', fontWeight: 900, margin: '0 0 4px' }}>
               Paket Rasmini Almashtirish
             </h3>
@@ -609,13 +611,15 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
           }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsAddModalOpen(false);
           }}
         >
-          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 24, width: '100%', maxWidth: 460 }}>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 24, width: '100%', maxWidth: 460, margin: 'auto' }}>
             <h3 style={{ color: C.text, fontSize: '1.2rem', fontWeight: 900, margin: '0 0 16px' }}>
               Yangi Paket Qo'shish
             </h3>

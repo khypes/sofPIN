@@ -1,6 +1,7 @@
-﻿import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api';
+import adminApi from '../../adminApi';
+import { exchangeTelegramAdminToken, getAdminToken, getTelegramInitData, setAdminToken, verifyAdminToken } from '../../lib/adminSession';
 
 const C = {
   bg: '#0d0f1e',
@@ -23,6 +24,33 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [passwordLogin, setPasswordLogin] = useState<boolean | null>(null);
+  const inTelegram = !!getTelegramInitData();
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // Allaqachon admin bo'lsa yoki Telegram orqali admin bo'lsa, to'g'ri panelga
+      if ((getAdminToken() && (await verifyAdminToken())) || (inTelegram && (await exchangeTelegramAdminToken()))) {
+        if (!cancelled) navigate('/admin/dashboard', { replace: true });
+        return;
+      }
+      try {
+        const res = await adminApi.get('/admin/auth/config');
+        if (!cancelled) setPasswordLogin(!!res.data?.passwordLogin);
+      } catch {
+        if (!cancelled) setPasswordLogin(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate, inTelegram]);
+
+  // Telegramdan tashqarida va parol kirishi o'chiq bo'lsa, bu sahifani ko'rsatmaymiz
+  useEffect(() => {
+    if (passwordLogin === false && !inTelegram) navigate('/', { replace: true });
+  }, [passwordLogin, inTelegram, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,12 +61,12 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.post('/admin/auth/login', { email, password });
-      localStorage.setItem('admin_token', res.data.access_token);
+      const res = await adminApi.post('/admin/auth/login', { email, password });
+      setAdminToken(res.data.access_token);
       if (onLogin) onLogin(res.data.access_token, res.data.admin);
       navigate('/admin/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.message || "Login yoki parol noto'g'ri");
+      setError(err.response?.status === 429 ? "Juda ko'p urinish. Keyinroq qayta urinib ko'ring" : "Login yoki parol noto'g'ri");
     } finally {
       setLoading(false);
     }
@@ -46,7 +74,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-      <div style={{ width: '100%', maxWidth: 420, background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: '40px 32px' }}>
+      <div style={{ width: '100%', maxWidth: 420, background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 'clamp(24px, 6vw, 40px) clamp(18px, 5vw, 32px)' }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{ width: 64, height: 64, background: 'linear-gradient(135deg, #2563EB, #1d4ed8)', borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', boxShadow: '0 8px 32px rgba(37,99,235,0.4)' }}>
             <span style={{ fontSize: '2rem' }}>🔥</span>
@@ -55,6 +83,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
           <p style={{ color: C.muted, fontSize: '0.85rem' }}>Boshqaruv paneli tizimiga kirish</p>
         </div>
 
+        {passwordLogin && (
         <form onSubmit={handleLogin}>
           <div style={{ marginBottom: 16 }}>
             <label style={{ color: C.muted, fontSize: '0.78rem', fontWeight: 600, display: 'block', marginBottom: 6 }}>Email</label>
@@ -116,8 +145,16 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
             {loading ? 'Kirilmoqda...' : 'Tizimga kirish'}
           </button>
         </form>
+        )}
 
-        {/* Telegram 1-Click Fast Login */}
+        {!passwordLogin && error && (
+          <div style={{ background: 'rgba(244,63,94,0.1)', border: '1px solid rgba(244,63,94,0.3)', borderRadius: 12, padding: '10px 14px', marginBottom: 16, color: C.error, fontSize: '0.82rem', fontWeight: 600 }}>
+            ⚠️ {error}
+          </div>
+        )}
+
+        {/* Telegram orqali kirish (faqat Mini App ichida) */}
+        {inTelegram && (
         <div style={{ marginTop: 16 }}>
           <button
             type="button"
@@ -125,13 +162,12 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
               setLoading(true);
               setError('');
               try {
-                const tgId = (window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id || '8407085035';
-                const res = await api.post('/admin/auth/telegram', { telegramId: String(tgId) });
-                localStorage.setItem('admin_token', res.data.access_token);
-                if (onLogin) onLogin(res.data.access_token, res.data.admin);
+                const ok = await exchangeTelegramAdminToken();
+                if (!ok) throw new Error('forbidden');
+                if (onLogin) onLogin(getAdminToken() || '', null);
                 navigate('/admin/dashboard');
               } catch (err: any) {
-                setError(err.response?.data?.message || "Telegram orqali admin ruxsati tasdiqlanmadi");
+                setError("Bu akkauntda admin huquqi yo'q");
               } finally {
                 setLoading(false);
               }
@@ -152,9 +188,10 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLogin }) => {
               gap: 8,
             }}
           >
-            <span>⚡</span> Telegram orqali tezkor kirish
+            <span>⚡</span> Telegram orqali kirish
           </button>
         </div>
+        )}
 
         <div style={{ marginTop: 20, textAlign: 'center' }}>
           <button

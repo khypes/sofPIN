@@ -1,5 +1,8 @@
 import {
   Injectable,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   UnauthorizedException,
   NotFoundException,
   BadRequestException,
@@ -7,6 +10,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
+import { verifyTelegramInitData } from '../auth/telegram-init-data';
+import { isAdminTelegramId } from './admin-ids';
+
+// Mavjud bo'lmagan foydalanuvchi uchun taqqoslash (timing hujumiga qarshi); hech kimning paroli emas
+const DUMMY_ARGON_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$c29mcGluZHVtbXlzYWx0$K4iAq8Zk1m2x1xV5mQy0o8yVQ3cV0Y1c9wq2m2y0Q5E';
 import { OrderStatus, TopUpStatus, TransactionType } from '@prisma/client';
 import {
   getDynamicCatalog,
@@ -24,46 +33,106 @@ export class AdminService {
     private jwtService: JwtService,
   ) {}
 
+  /** Parol bilan kirish yoqilganmi (standart: o'chiq). */
+  isPasswordLoginEnabled(): boolean {
+    return process.env.ADMIN_PASSWORD_LOGIN === 'true';
+  }
+
+  getAuthConfig() {
+    return { passwordLogin: this.isPasswordLoginEnabled(), telegramLogin: true };
+  }
+
   async login(email: string, password: string) {
-    const admin = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!admin || !admin.isActive)
+    if (!this.isPasswordLoginEnabled()) {
+      throw new ForbiddenException('Parol bilan kirish o\'chirilgan');
+    }
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      email.length > 254 ||
+      password.length > 128
+    ) {
       throw new UnauthorizedException('Invalid credentials');
-    const isMatch = await argon2.verify(admin.passwordHash, password);
-    if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+    }
+    const normalized = email.trim().toLowerCase();
+    const MAX_ATTEMPTS = 5;
+    const LOCK_MS = 15 * 60 * 1000;
+
+    const admin = await this.prisma.adminUser.findUnique({
+      where: { email: normalized },
+    });
+
+    // Foydalanuvchi bor-yo'qligi vaqt orqali bilinmasligi uchun doim hash tekshiriladi
+    const hash = admin?.passwordHash ?? DUMMY_ARGON_HASH;
+
+    if (admin?.lockedUntil && admin.lockedUntil > new Date()) {
+      throw new HttpException(
+        'Juda ko\'p urinish. 15 daqiqadan keyin qayta urinib ko\'ring',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    let ok = false;
+    try {
+      ok = await argon2.verify(hash, password);
+    } catch {
+      ok = false;
+    }
+
+    if (!admin || !admin.isActive || !ok) {
+      if (admin) {
+        const attempts = admin.failedLoginAttempts + 1;
+        await this.prisma.adminUser.update({
+          where: { id: admin.id },
+          data:
+            attempts >= MAX_ATTEMPTS
+              ? {
+                  failedLoginAttempts: 0,
+                  lockedUntil: new Date(Date.now() + LOCK_MS),
+                }
+              : { failedLoginAttempts: attempts },
+        });
+      }
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    await this.prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
+    });
+
     const payload = { sub: admin.id, email: admin.email, role: admin.role };
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: this.jwtService.sign(payload, { expiresIn: '2h' }),
       admin: { id: admin.id, email: admin.email, role: admin.role },
     };
   }
 
-  async loginWithTelegram(telegramId: string) {
-    const adminChatId = process.env.ADMIN_CHAT_ID || '8407085035';
-    const adminIds = (process.env.ADMIN_TELEGRAM_IDS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (adminChatId) adminIds.push(adminChatId);
+  /**
+   * Telegram Mini App orqali admin kirishi.
+   * Faqat Telegram imzolagan initData qabul qilinadi (HMAC), tashqaridan yuborilgan
+   * "telegramId" ga ishonilmaydi. Admin ID lar faqat env dan olinadi.
+   */
+  async loginWithTelegram(initData: string) {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN || '';
+    // Admin uchun qisqaroq muddat: initData 1 soatdan eski bo'lmasin
+    const { user } = verifyTelegramInitData(initData, botToken, 3600);
+    const telegramId = String(user.id);
 
-    if (!adminIds.includes(String(telegramId).trim())) {
-      throw new UnauthorizedException('Sizda admin huquqi yoq');
+    if (!isAdminTelegramId(telegramId)) {
+      throw new ForbiddenException('Sizda admin huquqi yo\'q');
     }
 
     const payload = {
       sub: `tg-admin-${telegramId}`,
-      email: `admin-tg-${telegramId}@sofpin.uz`,
+      email: `tg-${telegramId}@admin.local`,
       role: 'SUPERADMIN',
       telegramId,
     };
 
     return {
-      access_token: this.jwtService.sign(payload),
-      admin: {
-        id: payload.sub,
-        email: payload.email,
-        role: 'SUPERADMIN',
-        telegramId,
-      },
+      access_token: this.jwtService.sign(payload, { expiresIn: '12h' }),
+      admin: { id: payload.sub, role: 'SUPERADMIN', telegramId },
     };
   }
 

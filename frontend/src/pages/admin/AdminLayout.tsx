@@ -1,7 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import api from '../../api';
+import { ensureAdminSession, getTelegramInitData, clearAdminToken } from '../../lib/adminSession';
 
 const C = {
   bg: '#0a0d18',
@@ -22,43 +21,30 @@ const C = {
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isVerifying, setIsVerifying] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     const checkAuth = async () => {
-      const token = localStorage.getItem('admin_token');
-      if (token) {
+      const ok = await ensureAdminSession();
+      if (cancelled) return;
+      if (ok) {
         setIsVerifying(false);
         return;
       }
-
-      // Agar Telegram ichida bo'lsa va admin bo'lsa, avtomatik admin token olamiz
-      const tgId = user?.telegramId || '8407085035';
-      if (user?.isAdmin || tgId === '8407085035') {
-        try {
-          const res = await api.post('/admin/auth/telegram', { telegramId: tgId });
-          if (res.data?.access_token) {
-            localStorage.setItem('admin_token', res.data.access_token);
-            setIsVerifying(false);
-            return;
-          }
-        } catch {
-          // fallback to login
-        }
-      }
-
-      setIsVerifying(false);
-      navigate('/admin/login', { replace: true });
+      // Admin bo'lmaganlarga panel umuman ko'rsatilmaydi
+      navigate(getTelegramInitData() ? '/' : '/admin/login', { replace: true });
     };
-
     checkAuth();
-  }, [navigate, user]);
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   const logout = () => {
-    localStorage.removeItem('admin_token');
-    navigate('/admin/login', { replace: true });
+    clearAdminToken();
+    navigate(getTelegramInitData() ? '/' : '/admin/login', { replace: true });
   };
 
   const navItems = [
@@ -219,7 +205,7 @@ export const AdminLayout: React.FC = () => {
             backdropFilter: 'blur(16px)',
             WebkitBackdropFilter: 'blur(16px)',
             borderBottom: `1px solid ${C.border}`,
-            padding: '12px 20px',
+            padding: '10px clamp(12px, 4vw, 20px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -277,7 +263,7 @@ export const AdminLayout: React.FC = () => {
         </header>
 
         {/* Content Body */}
-        <main style={{ flex: 1, padding: '20px', overflowY: 'auto' }}>
+        <main style={{ flex: 1, padding: 'clamp(12px, 4vw, 20px)', minWidth: 0 }}>
           <Outlet />
         </main>
       </div>

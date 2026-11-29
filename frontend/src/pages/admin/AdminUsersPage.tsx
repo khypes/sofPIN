@@ -322,13 +322,15 @@ export const AdminUsersPage: React.FC<AdminUsersPageProps> = ({ adminApi }) => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 20,
+            padding: 16,
+            overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
           }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setEditUser(null);
           }}
         >
-          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 26, width: '100%', maxWidth: 400 }}>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 24, padding: 26, width: '100%', maxWidth: 400, margin: 'auto' }}>
             <h3 style={{ color: C.text, fontWeight: 900, fontSize: '1.15rem', margin: '0 0 4px' }}>
               Foydalanuvchi Balansi
             </h3>

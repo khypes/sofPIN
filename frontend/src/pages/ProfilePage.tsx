@@ -250,7 +250,8 @@ const ProfilePage: React.FC = () => {
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
 
-          {/* 7. Admin Panel */}
+          {/* 7. Admin Panel — faqat serverda tasdiqlangan admin uchun */}
+          {user?.isAdmin && (
           <button
             type="button"
             onClick={() => {
@@ -270,6 +271,7 @@ const ProfilePage: React.FC = () => {
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
+          )}
         </div>
       </div>
 
