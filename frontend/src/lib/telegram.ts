@@ -9,13 +9,41 @@ export interface TelegramUser {
   is_premium?: boolean;
 }
 
+/**
+ * Telegram initData ni bir nechta manbadan ishonchli o'qiydi:
+ * window.Telegram.WebApp → SDK → URL hash (tgWebAppData) → sessionStorage.
+ * (Ba'zi muhitlarda SDK obyekti bo'sh qoladi, ammo Telegram ma'lumotni hash orqali beradi.)
+ */
+export function readInitData(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const w = (window as any).Telegram?.WebApp;
+    if (w?.initData) return String(w.initData);
+  } catch { /* ignore */ }
+  try {
+    if (WebApp?.initData) return WebApp.initData;
+  } catch { /* ignore */ }
+  try {
+    const v = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('tgWebAppData');
+    if (v) return v;
+  } catch { /* ignore */ }
+  try {
+    const raw = sessionStorage.getItem('__telegram__initParams');
+    if (raw) {
+      const v = JSON.parse(raw)?.tgWebAppData;
+      if (v) return String(v);
+    }
+  } catch { /* ignore */ }
+  return '';
+}
+
 export const tg = {
   get webApp() {
     return typeof window !== 'undefined' ? WebApp : null;
   },
 
   get isAvailable() {
-    return typeof window !== 'undefined' && Boolean(WebApp?.initData);
+    return Boolean(readInitData());
   },
 
   get user(): TelegramUser | null {
@@ -24,7 +52,7 @@ export const tg = {
   },
 
   get initData(): string {
-    return typeof window !== 'undefined' ? WebApp?.initData || '' : '';
+    return readInitData();
   },
 
   get colorScheme(): 'dark' | 'light' {

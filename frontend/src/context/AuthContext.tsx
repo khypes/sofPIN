@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
 import api from '../api';
+import { readInitData } from '../lib/telegram';
 
 export interface UserProfile {
   id: string;
@@ -67,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const authenticate = async () => {
       try {
         if (WebApp.ready) WebApp.ready();
-        const initData = WebApp.initData;
+        const initData = readInitData();
         const base = String((api.defaults as any)?.baseURL || '');
         let hashKeys = '';
         try {

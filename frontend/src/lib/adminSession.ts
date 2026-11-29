@@ -1,4 +1,4 @@
-import WebApp from '@twa-dev/sdk';
+import { readInitData } from './telegram';
 import adminApi from '../adminApi';
 
 const KEY = 'admin_token';
@@ -27,13 +27,7 @@ export const clearAdminToken = () => {
   }
 };
 
-export const getTelegramInitData = (): string => {
-  try {
-    return WebApp.initData || '';
-  } catch {
-    return '';
-  }
-};
+export const getTelegramInitData = (): string => readInitData();
 
 /** Telegram imzolagan initData ni serverga yuborib admin token oladi. Admin bo'lmasa false. */
 export const exchangeTelegramAdminToken = async (): Promise<boolean> => {
