@@ -62,50 +62,15 @@ export const OrdersPage: React.FC = () => {
     try {
       setLoading(true);
       const res = await api.get('/orders/history');
-      if (Array.isArray(res.data) && res.data.length > 0) {
+      if (Array.isArray(res.data)) {
         setOrders(res.data);
       } else {
-        throw new Error('No orders');
+        setOrders([]);
       }
     } catch {
-      // TezPIN demo orders fallback
-      setOrders([
-        {
-          id: 'ord-1',
-          orderNumber: 'FP-839201',
-          gameTitle: 'PUBG MOBILE',
-          packageName: '660 UC',
-          playerId: '512894192',
-          playerNickname: 'NightHawk_UZ',
-          totalAmount: 115000,
-          status: 'COMPLETED',
-          createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-        },
-        {
-          id: 'ord-2',
-          orderNumber: 'FP-721034',
-          gameTitle: 'TELEGRAM',
-          packageName: '100 Stars',
-          playerId: '@khypes',
-          playerNickname: 'khypes',
-          totalAmount: 20500,
-          status: 'COMPLETED',
-          createdAt: new Date(Date.now() - 1000 * 3600 * 3).toISOString(),
-        },
-        {
-          id: 'ord-3',
-          orderNumber: 'FP-491028',
-          gameTitle: 'FREE FIRE',
-          packageName: '530 Olmos',
-          playerId: '918237461',
-          playerNickname: 'Pro_Player',
-          totalAmount: 65000,
-          status: 'REFUNDED',
-          createdAt: new Date(Date.now() - 1000 * 3600 * 24).toISOString(),
-        },
-      ]);
+      setOrders([]);
     } finally {
-      setTimeout(() => setLoading(false), 300);
+      setLoading(false);
     }
   };
 
@@ -115,9 +80,13 @@ export const OrdersPage: React.FC = () => {
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
-      if (filter === 'completed' && o.status !== 'COMPLETED') return false;
-      if (filter === 'processing' && o.status !== 'PROCESSING' && o.status !== 'PENDING_PAYMENT') return false;
-      if (filter === 'refunded' && o.status !== 'REFUNDED' && o.status !== 'FAILED') return false;
+      const isCompleted = o.status === 'COMPLETED' || o.status === 'BUYER_CONFIRMED';
+      const isProcessing = ['PROCESSING', 'PENDING_PAYMENT', 'ADMIN_REVIEW', 'ESCROW_HELD', 'CREDENTIALS_SENT'].includes(o.status);
+      const isRefunded = ['REFUNDED', 'FAILED', 'CANCELLED', 'REJECTED', 'DISPUTED'].includes(o.status);
+
+      if (filter === 'completed' && !isCompleted) return false;
+      if (filter === 'processing' && !isProcessing) return false;
+      if (filter === 'refunded' && !isRefunded) return false;
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -241,8 +210,9 @@ export const OrdersPage: React.FC = () => {
       ) : (
         <div className="flex flex-col gap-2.5">
           {filteredOrders.map((order) => {
-            const isDone = order.status === 'COMPLETED';
-            const isRefund = order.status === 'REFUNDED' || order.status === 'FAILED';
+            const isDone = order.status === 'COMPLETED' || order.status === 'BUYER_CONFIRMED';
+            const isRefund = ['REFUNDED', 'FAILED', 'CANCELLED', 'REJECTED', 'DISPUTED'].includes(order.status);
+            const isReview = ['ADMIN_REVIEW', 'ESCROW_HELD'].includes(order.status);
 
             return (
               <div
@@ -282,6 +252,8 @@ export const OrdersPage: React.FC = () => {
                     <StatusBadge variant="success">Yetkazildi</StatusBadge>
                   ) : isRefund ? (
                     <StatusBadge variant="danger">Qaytarildi</StatusBadge>
+                  ) : isReview ? (
+                    <StatusBadge variant="warn">Tekshiruvda</StatusBadge>
                   ) : (
                     <StatusBadge variant="warn">Jarayonda</StatusBadge>
                   )}
@@ -306,19 +278,21 @@ export const OrdersPage: React.FC = () => {
             {/* Status Header */}
             <div className="p-3.5 bg-surface-2 border border-line rounded-2xl flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                {selectedOrder.status === 'COMPLETED' ? (
+                {selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'BUYER_CONFIRMED' ? (
                   <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                ) : selectedOrder.status === 'REFUNDED' ? (
+                ) : ['REFUNDED', 'FAILED', 'CANCELLED', 'REJECTED', 'DISPUTED'].includes(selectedOrder.status) ? (
                   <AlertCircle className="w-6 h-6 text-rose-400" />
                 ) : (
                   <Clock className="w-6 h-6 text-amber-400" />
                 )}
                 <div className="flex flex-col">
                   <span className="text-xs font-extrabold text-main">
-                    {selectedOrder.status === 'COMPLETED'
+                    {selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'BUYER_CONFIRMED'
                       ? 'Muvaffaqiyatli yetkazildi'
-                      : selectedOrder.status === 'REFUNDED'
+                      : ['REFUNDED', 'FAILED', 'CANCELLED', 'REJECTED', 'DISPUTED'].includes(selectedOrder.status)
                       ? 'Mablag\' qaytarildi'
+                      : ['ADMIN_REVIEW', 'ESCROW_HELD'].includes(selectedOrder.status)
+                      ? 'Tekshiruv jarayonida'
                       : 'Yetkazib berilmoqda'}
                   </span>
                   <span className="text-[11px] text-sec tabular-nums font-mono">

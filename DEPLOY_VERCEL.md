@@ -32,9 +32,11 @@ DATABASE_URL="postgresql://..." npx prisma db push
 ## 2. Backend loyiha (Vercel)
 1. Vercel → **Add New → Project** → `khypes/fastPIN` repo.
 2. **Root Directory:** `backend` · **Framework Preset:** Other.
-3. **Environment Variables:** `.env.example` dagi BACKEND qismini kiriting (`JWT_SECRET`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `FRONTEND_URL`, `PUBLIC_API_URL`, `COINDROP_*`, `NODE_ENV=production`).
+3. **Environment Variables:** `.env.example` dagi BACKEND qismini kiriting (`JWT_SECRET`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `FRONTEND_URL`, `PUBLIC_API_URL`, `COINDROP_*`, `PROMO_CODES`, `TOPUP_CARD_NUMBER`, `TOPUP_CARD_HOLDER`, `NODE_ENV=production`).
    - `JWT_SECRET`: `openssl rand -hex 32`
    - `TELEGRAM_WEBHOOK_SECRET`: `openssl rand -hex 24`
+   - `TOPUP_CARD_NUMBER` va `TOPUP_CARD_HOLDER`: hamyonni to'ldirish uchun mijozlarga ko'rinadigan karta rekvizitlari
+   - `PROMO_CODES`: chegirma kodlari formati `KOD=FOIZ,KOD2=FOIZ` (masalan, `FASTPAY10=10,PROMO5=5`)
 4. Deploy. Tekshirish: `https://<backend>.vercel.app/api` → "Hello World" (yoki shunga o'xshash) qaytishi kerak.
 
 ## 3. Frontend loyiha (Vercel)

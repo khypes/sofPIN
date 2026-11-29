@@ -80,10 +80,10 @@ const App: React.FC = () => {
       if (WebApp.ready) WebApp.ready();
       if (WebApp.expand) WebApp.expand();
 
-      // Telegram mavzusiga avtomatik moslashish
-      const colorScheme = WebApp.colorScheme || 'dark';
-      document.documentElement.setAttribute('data-theme', colorScheme);
-      if (colorScheme === 'light') {
+      // Saqlangan yoki Telegram mavzusiga moslashish
+      const savedTheme = localStorage.getItem('fastpin_theme') || WebApp.colorScheme || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      if (savedTheme === 'light') {
         document.documentElement.classList.add('light');
       } else {
         document.documentElement.classList.remove('light');
@@ -92,7 +92,8 @@ const App: React.FC = () => {
       console.warn('Telegram SDK initialization failed', e);
     }
 
-    initI18n('uz');
+    const savedLang = localStorage.getItem('fastpin_lang') || 'uz';
+    initI18n(savedLang);
   }, []);
 
   return (

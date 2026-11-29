@@ -48,6 +48,7 @@ export const HomePage: React.FC = () => {
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
+    localStorage.setItem('fastpin_theme', next);
     document.documentElement.setAttribute('data-theme', next);
     if (next === 'light') document.documentElement.classList.add('light');
     else document.documentElement.classList.remove('light');

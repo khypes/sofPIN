@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { Home, Wallet, Clock, User } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { tg } from '../lib/telegram';
@@ -12,11 +13,13 @@ export interface BottomNavProps {
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange }) => {
+  const { t } = useTranslation();
+
   const tabs = [
-    { key: 'home' as TabKey, label: 'Bosh sahifa', icon: Home },
-    { key: 'balance' as TabKey, label: 'Balans', icon: Wallet },
-    { key: 'history' as TabKey, label: 'Tarix', icon: Clock },
-    { key: 'profile' as TabKey, label: 'Profil', icon: User },
+    { key: 'home' as TabKey, label: t('nav.home'), icon: Home },
+    { key: 'balance' as TabKey, label: t('nav.balance'), icon: Wallet },
+    { key: 'history' as TabKey, label: t('nav.history'), icon: Clock },
+    { key: 'profile' as TabKey, label: t('nav.profile'), icon: User },
   ];
 
   const handleTabClick = (key: TabKey) => {

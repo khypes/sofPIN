@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Tag,
   Phone,
@@ -17,17 +18,27 @@ import { BottomSheet, Button } from '../ui';
 
 const ProfilePage: React.FC = () => {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
-  const [lang, setLang] = useState<'uz' | 'ru'>('uz');
-  const [isDarkMode, setIsDarkMode] = useState(
-    !document.documentElement.classList.contains('light')
-  );
+
+  const initialLang = (i18n.language?.startsWith('ru') ? 'ru' : 'uz') as 'uz' | 'ru';
+  const [lang, setLang] = useState<'uz' | 'ru'>(initialLang);
+
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('fastpin_theme');
+    if (saved) return saved === 'dark';
+    return !document.documentElement.classList.contains('light');
+  });
+
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
-  const telegramId = user?.telegramId?.toString() || '8407085035';
-  const userName = user?.firstName || 'khypes';
+  const userName = user?.firstName || (user?.username ? `@${user.username}` : t('profile.guest'));
+  const telegramId = user?.telegramId
+    ? user.telegramId.toString()
+    : (user?.id ? user.id.slice(0, 8) : t('profile.notLoggedIn'));
 
   const handleCopyId = () => {
+    if (!user?.telegramId && !user?.id) return;
     navigator.clipboard.writeText(telegramId).catch(() => {});
     setCopied(true);
     tg.haptic.notification('success');
@@ -37,6 +48,7 @@ const ProfilePage: React.FC = () => {
   const toggleDarkMode = () => {
     const nextMode = !isDarkMode;
     setIsDarkMode(nextMode);
+    localStorage.setItem('fastpin_theme', nextMode ? 'dark' : 'light');
     if (nextMode) {
       document.documentElement.classList.remove('light');
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -49,6 +61,8 @@ const ProfilePage: React.FC = () => {
 
   const handleLangChange = (selected: 'uz' | 'ru') => {
     setLang(selected);
+    localStorage.setItem('fastpin_lang', selected);
+    i18n.changeLanguage(selected);
     tg.haptic.impact('light');
   };
 
@@ -80,24 +94,26 @@ const ProfilePage: React.FC = () => {
         </div>
 
         {/* Copy ID Button */}
-        <button
-          type="button"
-          onClick={handleCopyId}
-          className="w-10 h-10 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-sec hover:text-main active:scale-95 transition-all cursor-pointer shadow-xs"
-          aria-label="ID nusxalash"
-        >
-          {copied ? (
-            <Check className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <Copy className="w-4 h-4" />
-          )}
-        </button>
+        {(user?.telegramId || user?.id) && (
+          <button
+            type="button"
+            onClick={handleCopyId}
+            className="w-10 h-10 rounded-xl bg-surface-2 border border-line flex items-center justify-center text-sec hover:text-main active:scale-95 transition-all cursor-pointer shadow-xs"
+            aria-label="ID nusxalash"
+          >
+            {copied ? (
+              <Check className="w-4 h-4 text-emerald-400" />
+            ) : (
+              <Copy className="w-4 h-4" />
+            )}
+          </button>
+        )}
       </div>
 
       {/* ─── 2. TIL (Language Segmented - TezPIN 1:1) ─── */}
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-bold text-sec uppercase tracking-wider px-1">
-          TIL
+          {t('profile.language')}
         </span>
         <div className="grid grid-cols-2 p-1 bg-surface-1 border border-line rounded-2xl">
           <button
@@ -128,7 +144,7 @@ const ProfilePage: React.FC = () => {
       {/* ─── 3. XIZMATLAR Menu (TezPIN 1:1) ─── */}
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-bold text-sec uppercase tracking-wider px-1">
-          XIZMATLAR
+          {t('profile.services')}
         </span>
         <div className="bg-surface-1 border border-line rounded-2xl divide-y divide-line overflow-hidden shadow-xs">
           {/* 1. Chegirma kodlar */}
@@ -141,7 +157,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 <Tag className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-main">Chegirma kodlar</span>
+              <span className="text-xs font-bold text-main">{t('profile.promoCodes')}</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
@@ -156,7 +172,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 <Phone className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-main">Telefon raqamini ulashish</span>
+              <span className="text-xs font-bold text-main">{t('profile.sharePhone')}</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
@@ -171,7 +187,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 <Headphones className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-main">Qo'llab-quvvatlash</span>
+              <span className="text-xs font-bold text-main">{t('profile.support')}</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
@@ -182,7 +198,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 {isDarkMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </div>
-              <span className="text-xs font-bold text-main">Tungi rejim</span>
+              <span className="text-xs font-bold text-main">{t('profile.themeDark')}</span>
             </div>
             {/* iOS Switch */}
             <button
@@ -211,7 +227,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 <Megaphone className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-main">Yangiliklar kanali</span>
+              <span className="text-xs font-bold text-main">{t('profile.newsChannel')}</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
@@ -226,7 +242,7 @@ const ProfilePage: React.FC = () => {
               <div className="w-9 h-9 rounded-xl bg-surface-2 flex items-center justify-center text-blue-400 shrink-0">
                 <FileText className="w-4 h-4" />
               </div>
-              <span className="text-xs font-bold text-main">Ommaviy oferta</span>
+              <span className="text-xs font-bold text-main">{t('profile.terms')}</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>
@@ -237,20 +253,22 @@ const ProfilePage: React.FC = () => {
       <BottomSheet
         isOpen={activeSheet === 'promo'}
         onClose={() => setActiveSheet(null)}
-        title="Chegirma kodlar"
+        title={t('profile.promoCodes')}
       >
         <div className="flex flex-col gap-3 p-3">
           <p className="text-xs text-sec">
-            Promokodingiz bo'lsa, xarid qilish vaqtida savatda kiriting yoki pastdagi maydonga yozing:
+            {lang === 'ru'
+              ? 'Если у вас есть промокод, введите его во время оформления заказа в корзине или в поле ниже:'
+              : "Promokodingiz bo'lsa, xarid qilish vaqtida savatda kiriting yoki pastdagi maydonga yozing:"}
           </p>
           <div className="flex gap-2">
             <input
               type="text"
-              placeholder="Masalan: FASTPAY10"
+              placeholder="FASTPAY10"
               className="flex-1 bg-surface-2 border border-line rounded-xl px-3 py-2.5 text-xs text-main uppercase font-bold outline-none"
             />
             <Button size="sm" variant="primary" onClick={() => tg.haptic.notification('success')}>
-              Faollashtirish
+              {lang === 'ru' ? 'Активировать' : 'Faollashtirish'}
             </Button>
           </div>
         </div>
@@ -259,11 +277,13 @@ const ProfilePage: React.FC = () => {
       <BottomSheet
         isOpen={activeSheet === 'phone'}
         onClose={() => setActiveSheet(null)}
-        title="Telefon raqami"
+        title={t('profile.sharePhone')}
       >
         <div className="flex flex-col items-center text-center p-3 gap-3">
           <p className="text-xs text-sec">
-            Hisobingizga telefon raqam ulash orqali to'lovlar va xavfsizlikni kuchaytirishingiz mumkin.
+            {lang === 'ru'
+              ? 'Привязав номер телефона, вы повышаете безопасность и ускоряете обработку платежей.'
+              : "Hisobingizga telefon raqam ulash orqali to'lovlar va xavfsizlikni kuchaytirishingiz mumkin."}
           </p>
           <Button
             fullWidth
@@ -273,7 +293,7 @@ const ProfilePage: React.FC = () => {
               setActiveSheet(null);
             }}
           >
-            Telegram orqali ulash
+            {lang === 'ru' ? 'Привязать через Telegram' : 'Telegram orqali ulash'}
           </Button>
         </div>
       </BottomSheet>
@@ -281,16 +301,24 @@ const ProfilePage: React.FC = () => {
       <BottomSheet
         isOpen={activeSheet === 'terms'}
         onClose={() => setActiveSheet(null)}
-        title="Ommaviy oferta"
+        title={t('profile.terms')}
       >
         <div className="p-3 max-h-64 overflow-y-auto text-xs text-sec leading-relaxed flex flex-col gap-2">
-          <p className="font-bold text-main">1. Umumiy qoidalar</p>
-          <p>
-            FastPAY xizmati foydalanuvchilarga o'yin valyutalari va raqamli xizmatlarni xarid qilish bo'yicha vositachilik qiladi. Barcha xaridlar avtomatik tarzda yetkazib beriladi.
+          <p className="font-bold text-main">
+            {lang === 'ru' ? '1. Общие положения' : '1. Umumiy qoidalar'}
           </p>
-          <p className="font-bold text-main">2. Qaytarish shartlari</p>
           <p>
-            Agar tizim xatosi tufayli buyurtma yetkazilmasa, mablag' 100% foydalanuvchi hamyoniga qaytariladi.
+            {lang === 'ru'
+              ? 'Сервис FastPAY является посредником при приобретении игровых валют и цифровых товаров. Все покупки обрабатываются в установленном порядке.'
+              : "FastPAY xizmati foydalanuvchilarga o'yin valyutalari va raqamli xizmatlarni xarid qilish bo'yicha vositachilik qiladi. Barcha xaridlar avtomatik tarzda yetkazib beriladi."}
+          </p>
+          <p className="font-bold text-main">
+            {lang === 'ru' ? '2. Условия возврата' : '2. Qaytarish shartlari'}
+          </p>
+          <p>
+            {lang === 'ru'
+              ? 'Если по технической причине заказ не может быть выполнен, средства возвращаются на баланс пользователя в 100% объеме.'
+              : "Agar tizim xatosi tufayli buyurtma yetkazilmasa, mablag' 100% foydalanuvchi hamyoniga qaytariladi."}
           </p>
         </div>
       </BottomSheet>
