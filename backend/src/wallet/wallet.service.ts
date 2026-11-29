@@ -96,9 +96,10 @@ export class WalletService {
         fee: "0% komissiya",
         time: "1–3 daqiqa",
         recommended: true,
-        enabled: true,
-        cardNumber: '8600 5304 9120 7841',
-        cardHolder: 'FastPAY MCHJ',
+        // Rekvizitlar faqat muhit o'zgaruvchilaridan olinadi (kodda yozilmaydi)
+        enabled: !!process.env.TOPUP_CARD_NUMBER,
+        cardNumber: process.env.TOPUP_CARD_NUMBER || undefined,
+        cardHolder: process.env.TOPUP_CARD_HOLDER || undefined,
       },
       {
         id: 'PAYME',
@@ -144,21 +145,13 @@ export class WalletService {
       throw new BadRequestException("Maksimal to'lov miqdori 10 000 000 so'm");
     }
 
-    let user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      // In case guest mode is used
-      user = await this.prisma.user.findFirst();
-      if (!user) {
-        user = await this.prisma.user.create({
-          data: {
-            telegramId: `demo_${Date.now()}`,
-            firstName: 'Demo Foydalanuvchi',
-            balance: new Prisma.Decimal(0),
-          },
-        });
-      }
-      userId = user.id;
+    const methodInfo = this.getPaymentMethods().find((m) => m.id === method);
+    if (!methodInfo || !methodInfo.enabled) {
+      throw new BadRequestException("Bu to'lov usuli hozircha mavjud emas");
     }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new BadRequestException('Foydalanuvchi topilmadi');
 
     // Check existing session with same idempotencyKey (stored in userComment)
     if (idempotencyKey) {
@@ -197,13 +190,15 @@ export class WalletService {
       status: 'PENDING',
       idempotent: false,
       amount,
+      cardNumber: methodInfo.cardNumber,
+      cardHolder: methodInfo.cardHolder,
     };
   }
 
   // Get session status
   async getSessionStatus(userId: string, sessionId: string) {
     const session = await this.prisma.topUpRequest.findFirst({
-      where: { id: sessionId },
+      where: { id: sessionId, userId },
     });
     if (!session) {
       throw new BadRequestException("To'lov sessiyasi topilmadi");

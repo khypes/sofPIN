@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,12 @@ import {
   Wallet,
   ChevronLeft,
   Gift,
+  Wine,
+  Rocket,
+  Flower2,
+  Cake,
+  Gem,
+  Circle,
 } from 'lucide-react';
 import {
   Button,
@@ -19,6 +25,7 @@ import { tg } from '../lib/telegram';
 import { formatUzSum } from '../lib/utils';
 import { MOCK_GAMES } from '../data/mockGames';
 import api from '../api';
+import { useToast } from '../ui/Toast';
 
 interface PackageItem {
   id: string;
@@ -34,7 +41,23 @@ interface PackageItem {
   inStock: boolean;
   region?: string;
   iconImg?: string;
+  icon?: 'wine' | 'rocket' | 'flower' | 'cake' | 'gem' | 'ring';
 }
+
+const GIFT_ICONS = {
+  wine: Wine,
+  rocket: Rocket,
+  flower: Flower2,
+  cake: Cake,
+  gem: Gem,
+  ring: Circle,
+} as const;
+
+// Sotuvga tayyor o'yinlar. Boshqalari uchun paketlar hali ulanmagan.
+const SELLABLE_GAMES = ['pubg-mobile', 'telegram'];
+const STARS_UNIT_PRICE = 205;
+const STARS_MIN = 50;
+const STARS_MAX = 1000;
 
 export const GameDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -55,25 +78,26 @@ export const GameDetailPage: React.FC = () => {
   const [playerId, setPlayerId] = useState<string>(() => {
     return localStorage.getItem(savedPlayerIdKey) || '';
   });
-  const [isValidating, setIsValidating] = useState<boolean>(false);
-  const [verificationResult, setVerificationResult] = useState<{
-    valid: boolean;
-    nickname?: string;
-    server?: string;
-    error?: string;
-  } | null>(null);
+  // Haqiqiy o'yin API'si ulanmaguncha ID serverda tekshirilmaydi: foydalanuvchi o'zi tasdiqlaydi.
+  const [idConfirmed, setIdConfirmed] = useState<boolean>(false);
+  const isValidating = false;
 
   // Checkout & Guide States
   const [showGuideSheet, setShowGuideSheet] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [userBalance, setUserBalance] = useState<number>(95000);
-  const [promoCode] = useState<string>('FASTPAY10');
+  const [userBalance, setUserBalance] = useState<number>(0);
+  const { error: toastError } = useToast();
+  const idemKeyRef = useRef<string>('');
+  const [starsQtyStr, setStarsQtyStr] = useState<string>('');
+  const [promoInput, setPromoInput] = useState<string>('');
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number } | null>(null);
+  const [promoError, setPromoError] = useState<string>('');
   const [isSubmittingOrder, setIsSubmittingOrder] = useState<boolean>(false);
 
   // Saved accounts
   const [savedAccounts, setSavedAccounts] = useState<string[]>(() => {
     const raw = localStorage.getItem(`accounts_${gameId}`);
-    return raw ? JSON.parse(raw) : ['512894192', '599812401'];
+    try { return raw ? JSON.parse(raw) : []; } catch { return []; }
   });
 
   // Fetch real balance
@@ -87,6 +111,7 @@ export const GameDetailPage: React.FC = () => {
 
   // Packages list
   const getPackages = (): PackageItem[] => {
+    if (!SELLABLE_GAMES.includes(gameId)) return [];
     if (isTelegram) {
       if (selectedTab === 'stars') {
         return [
@@ -113,6 +138,12 @@ export const GameDetailPage: React.FC = () => {
         { id: 'tg-gift-heart', gameId, type: 'gifts', name: 'Yurak', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/heart.png', inStock: true },
         { id: 'tg-gift-rose', gameId, type: 'gifts', name: 'AtirGul', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/rose.png', inStock: true },
         { id: 'tg-gift-box', gameId, type: 'gifts', name: 'Sovg\'a', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift.png', inStock: true },
+        { id: 'tg-gift-champagne', gameId, type: 'gifts', name: 'Shampan', amount: 1, unit: 'dona', price: 13250, icon: 'wine', inStock: true },
+        { id: 'tg-gift-rocket', gameId, type: 'gifts', name: 'Raketa', amount: 1, unit: 'dona', price: 13250, icon: 'rocket', inStock: true },
+        { id: 'tg-gift-flower', gameId, type: 'gifts', name: 'Gul', amount: 1, unit: 'dona', price: 13250, icon: 'flower', inStock: true },
+        { id: 'tg-gift-cake', gameId, type: 'gifts', name: 'Tort', amount: 1, unit: 'dona', price: 13250, icon: 'cake', inStock: true },
+        { id: 'tg-gift-diamond', gameId, type: 'gifts', name: 'Olmos', amount: 1, unit: 'dona', price: 24500, icon: 'gem', inStock: true },
+        { id: 'tg-gift-ring', gameId, type: 'gifts', name: 'Uzuk', amount: 1, unit: 'dona', price: 24500, icon: 'ring', inStock: true },
       ];
     }
 
@@ -140,80 +171,78 @@ export const GameDetailPage: React.FC = () => {
   };
 
   const packages = getPackages();
-  const selectedPackage = packages.find((p) => p.id === selectedPackId);
+  const starsQty = Math.floor(Number(starsQtyStr));
+  const starsQtyValid = starsQty >= STARS_MIN && starsQty <= STARS_MAX;
+  const customStarsPack: PackageItem | undefined =
+    isTelegram && selectedTab === 'stars' && starsQtyValid
+      ? { id: 'tg-stars-custom', gameId, type: 'stars', name: `${starsQty} Stars`, amount: starsQty, unit: 'Stars', price: starsQty * STARS_UNIT_PRICE, inStock: true }
+      : undefined;
+  const selectedPackage =
+    selectedPackId === 'tg-stars-custom' ? customStarsPack : packages.find((p) => p.id === selectedPackId);
 
-  // Debounced Player ID Verification
+  // Player ID: faqat format tekshiriladi; to'g'riligini foydalanuvchi tasdiqlaydi
+  const cleanId = playerId.trim();
+  const idFormatOk = isTelegram
+    ? /^@?[A-Za-z0-9_]{5,32}$/.test(cleanId)
+    : /^\d{5,20}$/.test(cleanId);
   useEffect(() => {
-    const cleanId = playerId.trim();
-    if (!cleanId) {
-      setVerificationResult(null);
-      setIsValidating(false);
-      return;
-    }
-
-    setIsValidating(true);
-    setVerificationResult(null);
-
-    const timer = setTimeout(() => {
-      if (cleanId === '00000' || cleanId.length < 5) {
-        setVerificationResult({
-          valid: false,
-          error: "ID topilmadi. Raqamlarni tekshirib, qayta kiriting.",
-        });
-        setIsValidating(false);
-        tg.haptic.notification('error');
-        return;
+    setIdConfirmed(false);
+  }, [playerId]);
+  const verificationResult: { valid: boolean; error?: string } | null = !cleanId
+    ? null
+    : !idFormatOk
+    ? {
+        valid: false,
+        error: isTelegram
+          ? "Username yoki ID noto'g'ri formatda"
+          : "ID faqat raqamlardan iborat bo'lishi kerak (kamida 5 ta)",
       }
-
-      if (cleanId === '99999') {
-        setVerificationResult({
-          valid: false,
-          error: "O'yin serveri vaqtincha javob bermayapti. Qaytadan urinib ko'ring.",
-        });
-        setIsValidating(false);
-        tg.haptic.notification('warning');
-        return;
-      }
-
-      const nickname = isTelegram
-        ? cleanId.startsWith('@') ? cleanId.slice(1) : cleanId
-        : cleanId.endsWith('1') ? 'NightHawk_UZ' : cleanId.endsWith('2') ? 'Sardor_Pro' : 'FastPlayer_01';
-      const server = selectedRegion || 'Global';
-
-      setVerificationResult({
-        valid: true,
-        nickname,
-        server,
-      });
-      setIsValidating(false);
-      tg.haptic.notification('success');
-
+    : idConfirmed
+    ? { valid: true }
+    : null;
+  useEffect(() => {
+    if (idConfirmed && cleanId) {
       localStorage.setItem(savedPlayerIdKey, cleanId);
       if (!savedAccounts.includes(cleanId)) {
         const nextAccounts = [cleanId, ...savedAccounts.slice(0, 3)];
         setSavedAccounts(nextAccounts);
         localStorage.setItem(`accounts_${gameId}`, JSON.stringify(nextAccounts));
       }
-    }, 450);
-
-    return () => clearTimeout(timer);
-  }, [playerId, selectedRegion, gameId, isTelegram]);
+    }
+  }, [idConfirmed]);
 
   // Open Checkout BottomSheet
   const handleCheckout = () => {
     if (!selectedPackage || !verificationResult?.valid) return;
     tg.haptic.impact('medium');
+    idemKeyRef.current = `ord_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     setIsCheckoutOpen(true);
   };
 
   // Pricing calculations
-  const discountPercent = promoCode.trim().toUpperCase() === 'FASTPAY10' ? 10 : 0;
+  const discountPercent = appliedPromo?.percent || 0;
   const rawPrice = selectedPackage?.price || 0;
-  const finalPrice = discountPercent > 0 ? Math.round(rawPrice * 0.9) : rawPrice;
+  const finalPrice = discountPercent > 0 ? Math.round((rawPrice * (100 - discountPercent)) / 100) : rawPrice;
   const isBalanceEnough = userBalance >= finalPrice;
   const missingBalance = isBalanceEnough ? 0 : finalPrice - userBalance;
 
-  // Confirm order execution
+  // Promokod serverda tekshiriladi
+  const handleApplyPromo = async () => {
+    const code = promoInput.trim();
+    if (!code) return;
+    try {
+      const res = await api.get('/orders/promo/validate', { params: { code } });
+      setAppliedPromo({ code: res.data.code, percent: Number(res.data.percent) });
+      setPromoError('');
+      tg.haptic.notification('success');
+    } catch {
+      setAppliedPromo(null);
+      setPromoError('Promokod topilmadi');
+      tg.haptic.notification('error');
+    }
+  };
+
+  // Buyurtma: narx serverda hisoblanadi; xatoda soxta muvaffaqiyat ko'rsatilmaydi
   const handleConfirmOrder = async () => {
     if (isSubmittingOrder || !selectedPackage) return;
     setIsSubmittingOrder(true);
@@ -221,23 +250,27 @@ export const GameDetailPage: React.FC = () => {
 
     try {
       const res = await api.post('/orders/checkout', {
-        gameId,
-        gameTitle: gameMeta.name,
         packageId: selectedPackage.id,
-        packageName: selectedPackage.name,
-        amount: finalPrice,
-        playerId,
-        playerNickname: verificationResult?.nickname,
-        serverId: selectedRegion,
-        promoCode,
-        idempotencyKey: `ord_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        quantity: selectedPackage.id === 'tg-stars-custom' ? starsQty : undefined,
+        playerId: cleanId,
+        serverId: isTelegram ? undefined : selectedRegion,
+        promoCode: appliedPromo?.code,
+        idempotencyKey: idemKeyRef.current,
       });
-
+      if (res.data?.newBalance !== undefined) setUserBalance(Number(res.data.newBalance));
       setIsCheckoutOpen(false);
-      navigate(`/order/${res.data.orderId || 'ord-demo-1'}`);
-    } catch {
-      setIsCheckoutOpen(false);
-      navigate('/order/ord-demo-1');
+      navigate(`/order/${res.data.orderId}`);
+    } catch (err: any) {
+      const data = err?.response?.data;
+      if (data?.error === 'INSUFFICIENT_BALANCE') {
+        setUserBalance(Number(data.currentBalance || 0));
+      }
+      const msg =
+        err?.response?.status === 401
+          ? "Buyurtma berish uchun Telegram orqali kiring"
+          : data?.message || "Buyurtma yuborilmadi. Qayta urinib ko'ring.";
+      toastError(Array.isArray(msg) ? msg.join(', ') : msg);
+      tg.haptic.notification('error');
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -250,7 +283,9 @@ export const GameDetailPage: React.FC = () => {
     ? t('game.enterPlayerId')
     : isValidating
     ? t('common.loading')
-    : !verificationResult?.valid
+    : !verificationResult
+    ? "ID to'g'riligini tasdiqlang"
+    : !verificationResult.valid
     ? "Player ID xato"
     : `Davom etish · ${formatUzSum(selectedPackage.price)}`;
 
@@ -429,6 +464,37 @@ export const GameDetailPage: React.FC = () => {
 
       {/* ─── 5. Paketlar Gridi (2 Ustun) ─── */}
       <div className="px-3.5 flex flex-col gap-4">
+        {isTelegram && selectedTab === 'stars' && (
+          <div className="bg-surface-1 border border-line rounded-2xl p-3.5 flex flex-col gap-2">
+            <label className="text-xs font-bold text-main">Stars miqdorini kiriting</label>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={STARS_MIN}
+              max={STARS_MAX}
+              value={starsQtyStr}
+              onChange={(e) => {
+                setStarsQtyStr(e.target.value);
+                const q = Math.floor(Number(e.target.value));
+                if (q >= STARS_MIN && q <= STARS_MAX) setSelectedPackId('tg-stars-custom');
+                else if (selectedPackId === 'tg-stars-custom') setSelectedPackId(null);
+              }}
+              placeholder={`${STARS_MIN}–${STARS_MAX}`}
+              className="w-full bg-surface-2 border border-line rounded-xl px-3.5 py-3 text-sm text-main font-bold outline-none focus:border-accent tabular-nums"
+            />
+            <span className="text-[11px] text-sec">
+              Minimal buyurtma — {STARS_MIN} Stars
+              {starsQtyValid ? ` · ${formatUzSum(starsQty * STARS_UNIT_PRICE)}` : ''}
+            </span>
+          </div>
+        )}
+
+        {!SELLABLE_GAMES.includes(gameId) && (
+          <div className="bg-surface-1 border border-line rounded-2xl p-6 text-center text-xs text-sec">
+            Bu o'yin uchun paketlar tez orada qo'shiladi.
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-2.5">
           {packages.map((pack) => {
             const isSelected = selectedPackId === pack.id;
@@ -451,6 +517,8 @@ export const GameDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between mb-2">
                   {pack.iconImg ? (
                     <img src={pack.iconImg} alt={pack.name} className="w-10 h-10 object-contain drop-shadow-md" />
+                  ) : pack.icon ? (
+                    React.createElement(GIFT_ICONS[pack.icon], { className: 'w-9 h-9 text-accent' })
                   ) : pack.type === 'nabor' ? (
                     <span className="text-2xl">👑</span>
                   ) : pack.type === 'stars' ? (
@@ -488,6 +556,7 @@ export const GameDetailPage: React.FC = () => {
         </div>
 
         {/* ─── 6. Player ID Block (Progressive Disclosure) ─── */}
+        {SELLABLE_GAMES.includes(gameId) && (
         <div className="bg-surface-1 border border-line rounded-2xl p-4 shadow-xs flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-main">
@@ -541,6 +610,23 @@ export const GameDetailPage: React.FC = () => {
             </div>
           )}
 
+          {/* ID tasdig'i (o'yin API'si ulanmaguncha foydalanuvchi o'zi tasdiqlaydi) */}
+          {idFormatOk && !idConfirmed && (
+            <button
+              type="button"
+              onClick={() => {
+                tg.haptic.impact('light');
+                setIdConfirmed(true);
+              }}
+              className="w-full p-3 rounded-xl border border-line bg-surface-2 flex items-start gap-2.5 text-left cursor-pointer active:scale-[0.99]"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-sec mt-0.5" />
+              <span className="text-xs text-sec leading-relaxed">
+                ID <strong className="text-main">{cleanId}</strong> to'g'ri ekanini tasdiqlayman. Noto'g'ri ID kiritilsa, mahsulot boshqa akkauntga tushishi mumkin.
+              </span>
+            </button>
+          )}
+
           {/* Validation Result */}
           {verificationResult && (
             <div className="animate-in fade-in duration-200">
@@ -548,7 +634,7 @@ export const GameDetailPage: React.FC = () => {
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-emerald-400">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span className="text-xs font-bold truncate">
-                    {verificationResult.nickname} · {verificationResult.server} ✓
+                    ID tasdiqlandi: {cleanId}
                   </span>
                 </div>
               ) : (
@@ -560,6 +646,7 @@ export const GameDetailPage: React.FC = () => {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* ─── 7. Sticky Bottom CTA (MainButton) ─── */}
@@ -593,7 +680,7 @@ export const GameDetailPage: React.FC = () => {
             </div>
             <div className="flex justify-between text-xs">
               <span className="text-sec">Akkaunt:</span>
-              <span className="font-extrabold text-main">{verificationResult?.nickname} ({playerId})</span>
+              <span className="font-extrabold text-main">{cleanId}</span>
             </div>
             <div className="flex justify-between text-xs">
               <span className="text-sec">Narxi:</span>
@@ -601,7 +688,7 @@ export const GameDetailPage: React.FC = () => {
             </div>
             {discountPercent > 0 && (
               <div className="flex justify-between text-xs text-emerald-400">
-                <span>Promokod ({promoCode}):</span>
+                <span>Promokod ({appliedPromo?.code}):</span>
                 <span className="font-bold">-{discountPercent}%</span>
               </div>
             )}
@@ -609,6 +696,23 @@ export const GameDetailPage: React.FC = () => {
               <span>Jami to'lov:</span>
               <span className="text-accent tabular-nums">{formatUzSum(finalPrice)}</span>
             </div>
+          </div>
+
+          {/* Promokod */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value)}
+                placeholder="Promokod"
+                className="flex-1 bg-surface-2 border border-line rounded-xl px-3.5 py-2.5 text-xs text-main font-bold outline-none focus:border-accent uppercase"
+              />
+              <Button size="sm" variant="secondary" onClick={handleApplyPromo}>
+                Qo'llash
+              </Button>
+            </div>
+            {promoError && <span className="text-[11px] text-rose-400">{promoError}</span>}
           </div>
 
           {/* Balance Check */}

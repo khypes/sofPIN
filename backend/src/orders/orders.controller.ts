@@ -5,9 +5,12 @@ import {
   Param,
   Request,
   Body,
+  Query,
+  NotFoundException,
   UseGuards,
 } from '@nestjs/common';
 import { OrdersService } from './orders.service';
+import { getPromoPercent } from './catalog';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
@@ -28,38 +31,35 @@ export class OrdersController {
     return this.ordersService.getMyOrdersHistory(userId);
   }
 
-  // FastPAY Mini App: Checkout Game Package
+  // FastPAY Mini App: Checkout. Narx serverda katalogdan hisoblanadi.
   @Post('checkout')
   async checkout(
     @Request() req: any,
     @Body()
     body: {
-      gameId: string;
-      gameTitle?: string;
       packageId: string;
-      packageName: string;
-      amount: number;
+      quantity?: number;
       playerId: string;
-      playerNickname?: string;
       serverId?: string;
       promoCode?: string;
       idempotencyKey?: string;
     },
   ) {
-    const userId = req.user.id;
-    return this.ordersService.checkoutFastPay(userId, body);
+    return this.ordersService.checkoutFastPay(req.user.id, body);
   }
 
-  // FastPAY Mini App: Order details and delivery status
+  // Promokod tekshiruvi (PROMO_CODES muhit o'zgaruvchisi bo'yicha)
+  @Get('promo/validate')
+  validatePromo(@Query('code') code: string) {
+    const percent = getPromoPercent(code);
+    if (!percent) throw new NotFoundException('Promokod topilmadi');
+    return { code: (code || '').trim().toUpperCase(), percent };
+  }
+
+  // FastPAY Mini App: buyurtma holati (faqat o'z buyurtmasi)
   @Get(':id/status')
-  async getStatus(@Param('id') orderId: string) {
-    return this.ordersService.getOrderDetails(orderId);
-  }
-
-  // FastPAY Mini App: Dev refund test
-  @Post(':id/simulate-refund')
-  async simulateRefund(@Param('id') orderId: string) {
-    return this.ordersService.simulateRefund(orderId);
+  async getStatus(@Request() req: any, @Param('id') orderId: string) {
+    return this.ordersService.getOrderDetails(req.user.id, orderId);
   }
 
   @Get(':id')

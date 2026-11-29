@@ -4,6 +4,14 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import {
+  CATALOG,
+  CatalogItem,
+  STARS_MAX,
+  STARS_MIN,
+  STARS_UNIT_PRICE,
+  getPromoPercent,
+} from './catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   OrderStatus,
@@ -361,87 +369,127 @@ export class OrdersService {
     });
   }
 
-  // FastPAY Mini App: Direct game package checkout with wallet balance
+  // FastPAY Mini App: paket xaridi (hamyon balansidan).
+  // Narx SERVERDA katalogdan olinadi. Provayder integratsiyasi yo'q bo'lgani uchun
+  // buyurtma "ADMIN_REVIEW" (qo'lda bajarilishi kutilmoqda) holatida yaratiladi,
+  // HECH QACHON "yetkazildi" deb belgilanmaydi.
   async checkoutFastPay(
     userId: string,
     dto: {
-      gameId: string;
-      gameTitle?: string;
       packageId: string;
-      packageName: string;
-      amount: number;
+      quantity?: number;
       playerId: string;
-      playerNickname?: string;
       serverId?: string;
       promoCode?: string;
       idempotencyKey?: string;
     },
   ) {
-    let finalAmount = Number(dto.amount);
-    if (dto.promoCode && dto.promoCode.trim().toUpperCase() === 'FASTPAY10') {
-      finalAmount = Math.round(finalAmount * 0.9);
+    const playerId = String(dto.playerId || '').trim();
+    if (!playerId || playerId.length > 64) {
+      throw new BadRequestException("Player ID noto'g'ri");
     }
 
-    let user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      user = await this.prisma.user.findFirst();
-      if (!user) {
-        user = await this.prisma.user.create({
-          data: {
-            telegramId: "demo_" + Date.now(),
-            firstName: "Demo Xaridor",
-            balance: 200000,
-          },
-        });
+    let item: CatalogItem | undefined;
+    let unitPrice: number;
+    let packageName: string;
+    let storedProductId = dto.packageId;
+    if (dto.packageId === 'tg-stars-custom') {
+      const qty = Math.floor(Number(dto.quantity));
+      if (!(qty >= STARS_MIN && qty <= STARS_MAX)) {
+        throw new BadRequestException(
+          `Stars miqdori ${STARS_MIN}–${STARS_MAX} oralig'ida bo'lishi kerak`,
+        );
       }
-      userId = user.id;
+      item = {
+        gameId: 'telegram',
+        gameTitle: 'Telegram',
+        name: `${qty} Stars`,
+        price: qty * STARS_UNIT_PRICE,
+        productType: ProductType.STARS,
+        inStock: true,
+      };
+      unitPrice = item.price;
+      packageName = item.name;
+      storedProductId = `tg-stars-custom:${qty}`;
+    } else {
+      item = CATALOG[dto.packageId];
+      if (!item) throw new BadRequestException('Paket topilmadi');
+      if (!item.inStock || item.price <= 0) {
+        throw new BadRequestException('Bu paket hozircha mavjud emas');
+      }
+      unitPrice = item.price;
+      packageName = item.name;
     }
 
-    const currentBalance = Number(user.balance);
-    if (currentBalance < finalAmount) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'INSUFFICIENT_BALANCE',
-        message: "Hamyoningizda yetarli mablag' yo'q",
-        currentBalance,
-        requiredAmount: finalAmount,
-        missingAmount: finalAmount - currentBalance,
+    const percent = getPromoPercent(dto.promoCode);
+    const finalAmount = percent
+      ? Math.round(unitPrice * (100 - percent) / 100)
+      : unitPrice;
+
+    // Idempotentlik: bir xil kalit bilan qayta yuborilsa, mavjud buyurtma qaytadi
+    const externalRef = dto.idempotencyKey
+      ? `${userId}:${dto.idempotencyKey}`
+      : undefined;
+    if (externalRef) {
+      const existing = await this.prisma.order.findUnique({
+        where: { externalRef },
       });
+      if (existing && existing.buyerId === userId) {
+        return this.toOrderView(existing, packageName, item.gameTitle, playerId);
+      }
     }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Foydalanuvchi topilmadi');
 
     return this.prisma.$transaction(async (tx) => {
-      const newBalance = currentBalance - finalAmount;
-
-      await tx.user.update({
-        where: { id: userId },
-        data: { balance: newBalance },
+      // Atomik yechish: balans yetarli bo'lmasa 0 ta qator yangilanadi
+      const dec = await tx.user.updateMany({
+        where: { id: userId, balance: { gte: finalAmount } },
+        data: { balance: { decrement: finalAmount } },
       });
+      if (dec.count === 0) {
+        const cur = Number(
+          (await tx.user.findUnique({ where: { id: userId } }))?.balance || 0,
+        );
+        throw new BadRequestException({
+          statusCode: 400,
+          error: 'INSUFFICIENT_BALANCE',
+          message: "Hamyoningizda yetarli mablag' yo'q",
+          currentBalance: cur,
+          requiredAmount: finalAmount,
+          missingAmount: finalAmount - cur,
+        });
+      }
+      const fresh = await tx.user.findUnique({ where: { id: userId } });
+      const newBalance = Number(fresh?.balance || 0);
 
-      const orderNumber = "FP-" + Date.now().toString().slice(-6) + "-" + Math.floor(100 + Math.random() * 900);
+      const orderNumber =
+        'FP-' +
+        Date.now().toString().slice(-6) +
+        '-' +
+        Math.floor(100 + Math.random() * 900);
 
       const order = await tx.order.create({
         data: {
           orderNumber,
           buyerId: userId,
           totalAmount: finalAmount,
-          status: OrderStatus.COMPLETED,
-          confirmedAt: new Date(),
-          externalRef: dto.idempotencyKey || ("ref-" + Date.now()),
-          provider: 'FastPAY AutoDelivery',
-          providerStatus: 'delivered',
+          status: OrderStatus.ADMIN_REVIEW,
+          externalRef,
+          provider: 'manual',
+          providerStatus: 'pending_manual',
           items: {
             create: {
-              productType: dto.gameId === 'telegram' ? ProductType.STARS : ProductType.UC,
-              productId: dto.packageId,
-              targetId: dto.playerId,
+              productType: item!.productType,
+              productId: storedProductId,
+              targetId: dto.serverId ? `${playerId}|${dto.serverId}` : playerId,
               quantity: 1,
               price: finalAmount,
             },
           },
         },
-        include: {
-          items: true,
-        },
+        include: { items: true },
       });
 
       const ledgerTx = await tx.transaction.create({
@@ -452,107 +500,87 @@ export class OrdersService {
           balanceAfter: newBalance,
           orderId: order.id,
           status: 'COMPLETED',
-          providerTransactionId: "tx-order-" + order.id,
+          providerTransactionId: 'tx-order-' + order.id,
         },
       });
 
       return {
-        success: true,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        status: order.status,
-        amount: finalAmount,
+        ...this.toOrderView(order, packageName, item!.gameTitle, playerId),
         newBalance,
-        gameId: dto.gameId,
-        gameTitle: dto.gameTitle || 'PUBG Mobile',
-        packageName: dto.packageName,
-        playerId: dto.playerId,
-        playerNickname: dto.playerNickname || 'Player',
-        createdAt: order.createdAt,
         transactionId: ledgerTx.id,
       };
     });
   }
 
+  private toOrderView(
+    order: any,
+    packageName: string,
+    gameTitle: string,
+    playerId: string,
+  ) {
+    return {
+      success: true,
+      orderId: order.id,
+      id: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+      amount: Number(order.totalAmount),
+      totalAmount: Number(order.totalAmount),
+      gameTitle,
+      packageName,
+      playerId,
+      createdAt: order.createdAt,
+    };
+  }
+
+  private describeItem(productId?: string | null) {
+    if (!productId) return { gameTitle: 'Buyurtma', packageName: 'Paket' };
+    if (productId.startsWith('tg-stars-custom:')) {
+      return {
+        gameTitle: 'Telegram',
+        packageName: `${productId.split(':')[1]} Stars`,
+      };
+    }
+    const c = CATALOG[productId];
+    return c
+      ? { gameTitle: c.gameTitle, packageName: c.name }
+      : { gameTitle: 'Buyurtma', packageName: productId };
+  }
+
   async getMyOrdersHistory(userId: string) {
     const orders = await this.prisma.order.findMany({
       where: { buyerId: userId },
-      include: {
-        items: true,
-      },
+      include: { items: true },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
+    return orders.map((o) => this.toHistoryView(o));
+  }
 
-    if (orders.length === 0) {
-      return [
-        {
-          id: 'ord-demo-1',
-          orderNumber: 'FP-839201',
-          gameTitle: 'PUBG Mobile',
-          packageName: '660 UC',
-          playerId: '512894192',
-          playerNickname: 'NightHawk_UZ',
-          totalAmount: 120000,
-          status: 'COMPLETED',
-          createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-        },
-        {
-          id: 'ord-demo-2',
-          orderNumber: 'FP-492104',
-          gameTitle: 'Telegram',
-          packageName: '100 Stars',
-          playerId: '@night_hawk',
-          playerNickname: 'NightHawk',
-          totalAmount: 24000,
-          status: 'COMPLETED',
-          createdAt: new Date(Date.now() - 1000 * 3600 * 4).toISOString(),
-        },
-      ];
-    }
-
-    return orders.map((o) => ({
+  private toHistoryView(o: any) {
+    const it = o.items?.[0];
+    const d = this.describeItem(it?.productId);
+    return {
       id: o.id,
       orderNumber: o.orderNumber,
-      gameTitle: o.items[0]?.productType === ProductType.STARS ? 'Telegram' : 'PUBG Mobile',
-      packageName: o.items[0]?.productId || 'Paket',
-      playerId: o.items[0]?.targetId || 'ID',
+      gameTitle: d.gameTitle,
+      packageName: d.packageName,
+      playerId: (it?.targetId || '').split('|')[0],
       totalAmount: Number(o.totalAmount),
       status: o.status,
       createdAt: o.createdAt,
-    }));
+    };
   }
 
-  async getOrderDetails(orderId: string) {
+  async getOrderDetails(userId: string, orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { items: true },
     });
-
-    if (!order) {
-      return {
-        id: orderId,
-        orderNumber: 'FP-839201',
-        gameTitle: 'PUBG Mobile',
-        packageName: '660 UC',
-        playerId: '512894192',
-        playerNickname: 'NightHawk_UZ',
-        totalAmount: 120000,
-        status: 'COMPLETED',
-        createdAt: new Date().toISOString(),
-      };
+    if (!order || order.buyerId !== userId) {
+      throw new NotFoundException('Buyurtma topilmadi');
     }
-
-    return {
-      id: order.id,
-      orderNumber: order.orderNumber,
-      gameTitle: order.items[0]?.productType === ProductType.STARS ? 'Telegram' : 'PUBG Mobile',
-      packageName: order.items[0]?.productId || 'Paket',
-      playerId: order.items[0]?.targetId || 'ID',
-      totalAmount: Number(order.totalAmount),
-      status: order.status,
-      createdAt: order.createdAt,
-    };
+    return this.toHistoryView(order);
   }
 
   async simulateRefund(orderId: string) {

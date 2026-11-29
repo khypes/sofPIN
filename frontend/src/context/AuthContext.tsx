@@ -38,10 +38,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
 
+  const applyUser = (userData: any) => {
+    setUser({ ...userData, balance: Number(userData?.balance || 0) });
+    setIsGuest(false);
+  };
+
   const refreshProfile = async () => {
     try {
-      const res = await api.get('/users/profile');
-      if (res.data) setUser(res.data);
+      const res = await api.get('/users/me');
+      if (res.data) applyUser(res.data);
     } catch (e) {
       console.warn('Failed to refresh profile', e);
     }
@@ -53,51 +58,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (WebApp.ready) WebApp.ready();
         const initData = WebApp.initData;
 
-        // Agar Telegram initData mavjud bo'lsa
+        // 1) Telegram ichida: initData serverda tekshiriladi
         if (initData) {
           const res = await api.post('/auth/telegram', { initData });
           const { access_token, user: userData } = res.data;
           localStorage.setItem('access_token', access_token);
           setToken(access_token);
-          setUser({
-            ...userData,
-            balance: Number(userData.balance || 0),
-          });
-          setIsGuest(false);
-          setIsLoading(false);
+          applyUser(userData);
           return;
         }
 
-        // Brauzer yoki dev muhiti: stored token borligini tekshirish
+        // 2) Brauzer: saqlangan token haqiqiyligini serverdan tekshiramiz
         const storedToken = localStorage.getItem('access_token');
         if (storedToken) {
-          setToken(storedToken);
-          // Default mock/stored profile
-          setUser({
-            id: 'demo-user-1',
-            telegramId: '12345678',
-            firstName: 'Mijoz',
-            username: 'fastpay_user',
-            balance: 125000,
-          });
-          setIsGuest(false);
-          setIsLoading(false);
-          return;
+          try {
+            const res = await api.get('/users/me');
+            setToken(storedToken);
+            applyUser(res.data);
+            return;
+          } catch {
+            localStorage.removeItem('access_token');
+          }
         }
 
-        // InitData ham yo'q, stored token ham yo'q
-        // Brauzerda ochilganda darhol TezPIN Mini App ko'rinishi uchun demo/guest rejimida ochiladi
-        setUser({
-          id: 'demo-user-1',
-          telegramId: '8407085035',
-          firstName: 'khypes',
-          username: 'khypes',
-          balance: 0,
-        });
+        // 3) Hech narsa yo'q: ko'rish rejimi (soxta foydalanuvchisiz)
+        setUser(null);
         setIsGuest(true);
-        setIsLoading(false);
       } catch (err) {
-        console.warn('Telegram auth check failed, proceeding to fallback:', err);
+        console.warn('Telegram auth failed:', err);
+        setUser(null);
+        setIsGuest(true);
+      } finally {
         setIsLoading(false);
       }
     };
@@ -111,37 +102,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { access_token, user: userData } = res.data;
       localStorage.setItem('access_token', access_token);
       setToken(access_token);
-      setUser(userData);
-      setIsGuest(false);
-    } catch (e) {
-      // Mock fallback for test code
-      if (code === '123456' || code.length >= 4) {
-        const mockUser = {
-          id: 'magic-user-1',
-          telegramId: '98765432',
-          firstName: 'FastPAY Mehmoni',
-          username: 'magic_guest',
-          balance: 75000,
-        };
-        setUser(mockUser);
-        setToken('magic-mock-token');
-        setIsGuest(false);
-      } else {
-        throw new Error('Yaroqsiz kod');
-      }
+      applyUser(userData);
+    } catch {
+      throw new Error("Kod noto'g'ri yoki kirish xizmati hozircha mavjud emas");
     }
   };
 
   const setGuestMode = (guest: boolean) => {
     setIsGuest(guest);
-    if (guest && !user) {
-      setUser({
-        id: 'guest-user',
-        telegramId: '00000000',
-        firstName: 'Mehmon',
-        balance: 50000,
-      });
-    }
   };
 
   return (
