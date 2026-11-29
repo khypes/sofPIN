@@ -41,10 +41,12 @@ const getGameImage = (gameTitle: string, gameId?: string): string => {
   if (title.includes('free fire')) return '/games/free-fire.png';
   if (title.includes('mobile legends')) return '/games/mobile-legends.png';
   if (title.includes('standoff')) return '/games/standoff-2.png';
+  if (title.includes('premium')) return '/games/telegram-premium.png';
   if (title.includes('telegram') || title.includes('stars')) return '/games/telegram.png';
   if (title.includes('roblox')) return '/games/roblox.png';
   if (title.includes('steam')) return '/games/steam.png';
   if (title.includes('brawl')) return '/games/brawl-stars.png';
+  if (title.includes('cs2') || title.includes('counter-strike')) return '/games/cs2.png';
   return '/games/pubg-mobile.png';
 };
 
