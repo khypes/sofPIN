@@ -1,0 +1,14 @@
+/**
+ * VITE_API_URL ni xatolarga chidamli qiladi:
+ *  "sofpin.up.railway.app"            -> "https://sofpin.up.railway.app/api"
+ *  "https://sofpin.up.railway.app/"   -> "https://sofpin.up.railway.app/api"
+ *  "https://sofpin.up.railway.app/api" o'zgarmaydi
+ */
+export function resolveApiBase(): string {
+  const raw = String(import.meta.env.VITE_API_URL || '').trim();
+  if (!raw) return import.meta.env.PROD ? '/api' : 'http://localhost:3000/api';
+  let url = raw.replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url) && !url.startsWith('/')) url = `https://${url}`;
+  if (!/\/api$/i.test(url)) url = `${url}/api`;
+  return url;
+}

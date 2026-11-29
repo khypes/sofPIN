@@ -1,9 +1,8 @@
 import axios from 'axios';
+import { resolveApiBase } from './lib/apiBase';
 
 export const adminApi = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api'),
+  baseURL: resolveApiBase(),
   headers: { 'Content-Type': 'application/json' },
 });
 
