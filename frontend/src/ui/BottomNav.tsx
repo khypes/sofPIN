@@ -35,11 +35,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
         className={cn(
           'max-w-md mx-auto pointer-events-auto',
           'flex items-center justify-between px-2 py-1.5',
-          'bg-[#0f1222]/95 dark:bg-[#0f1222]/95 backdrop-blur-xl',
-          'border border-[#202744] dark:border-[#202744]',
-          'rounded-full shadow-2xl transition-all duration-200'
+          'bg-surface-1/90 backdrop-blur-2xl',
+          'border border-line shadow-2xl',
+          'rounded-full transition-colors duration-200'
         )}
-        style={{ marginBottom: 'env(safe-area-inset-bottom, 4px)' }}
+        style={{ marginBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -55,7 +55,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
               {isActive ? (
                 <motion.div
                   layoutId="activeTabPill"
-                  transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                   className="flex flex-col items-center justify-center bg-[#2563eb] text-white rounded-full px-4 py-1.5 shadow-md min-w-[72px]"
                 >
                   <Icon className="w-4 h-4 stroke-[2.4]" />
@@ -64,7 +64,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
                   </span>
                 </motion.div>
               ) : (
-                <div className="flex flex-col items-center justify-center text-gray-400 hover:text-gray-200 transition-colors py-1">
+                <div className="flex flex-col items-center justify-center text-sec hover:text-main transition-colors py-1">
                   <Icon className="w-4 h-4 stroke-[1.8]" />
                   <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap leading-tight">
                     {tab.label}

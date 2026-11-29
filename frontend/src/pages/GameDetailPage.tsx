@@ -53,8 +53,6 @@ const GIFT_ICONS = {
   ring: Circle,
 } as const;
 
-// Sotuvga tayyor o'yinlar. Boshqalari uchun paketlar hali ulanmagan.
-const SELLABLE_GAMES = ['pubg-mobile', 'telegram'];
 const STARS_UNIT_PRICE = 205;
 const STARS_MIN = 50;
 const STARS_MAX = 1000;
@@ -78,7 +76,6 @@ export const GameDetailPage: React.FC = () => {
   const [playerId, setPlayerId] = useState<string>(() => {
     return localStorage.getItem(savedPlayerIdKey) || '';
   });
-  // Haqiqiy o'yin API'si ulanmaguncha ID serverda tekshirilmaydi: foydalanuvchi o'zi tasdiqlaydi.
   const [idConfirmed, setIdConfirmed] = useState<boolean>(false);
   const isValidating = false;
 
@@ -109,65 +106,132 @@ export const GameDetailPage: React.FC = () => {
     }).catch(() => {});
   }, []);
 
-  // Packages list
+  // Packages list - All 9 games supported!
   const getPackages = (): PackageItem[] => {
-    if (!SELLABLE_GAMES.includes(gameId)) return [];
-    if (isTelegram) {
-      if (selectedTab === 'stars') {
+    switch (gameId) {
+      case 'pubg-mobile':
+        if (selectedTab === 'nabor') {
+          return [
+            { id: 'pubg-prime-1',  gameId, type: 'nabor', name: 'Prime (1 oy)',      amount: 1,  unit: 'oy', price: 12300,   inStock: true },
+            { id: 'pubg-prime-3',  gameId, type: 'nabor', name: 'Prime (3 oy)',      amount: 3,  unit: 'oy', price: 35000,   inStock: false },
+            { id: 'pubg-prime-6',  gameId, type: 'nabor', name: 'Prime (6 oy)',      amount: 6,  unit: 'oy', price: 67600,   inStock: true },
+            { id: 'pubg-prime-12', gameId, type: 'nabor', name: 'Prime (12 oy)',     amount: 12, unit: 'oy', price: 129400,  inStock: true },
+            { id: 'pubg-plus-1',   gameId, type: 'nabor', name: 'Prime Plus (1 oy)', amount: 1,  unit: 'oy', price: 113200,  inStock: true },
+            { id: 'pubg-plus-3',   gameId, type: 'nabor', name: 'Prime Plus (3 oy)', amount: 3,  unit: 'oy', price: 0,       inStock: false },
+            { id: 'pubg-plus-6',   gameId, type: 'nabor', name: 'Prime Plus (6 oy)', amount: 6,  unit: 'oy', price: 651000,  inStock: true },
+            { id: 'pubg-plus-12',  gameId, type: 'nabor', name: 'Prime Plus (12 oy)',amount: 12, unit: 'oy', price: 1215000, inStock: true },
+          ];
+        }
         return [
-          { id: 'tg-50', gameId, type: 'stars', name: '50 Stars', amount: 50, unit: 'Stars', price: 10250, inStock: true },
-          { id: 'tg-75', gameId, type: 'stars', name: '75 Stars', amount: 75, unit: 'Stars', price: 15375, inStock: true },
-          { id: 'tg-100', gameId, type: 'stars', name: '100 Stars', amount: 100, unit: 'Stars', price: 20500, badge: 'popular', inStock: true },
-          { id: 'tg-150', gameId, type: 'stars', name: '150 Stars', amount: 150, unit: 'Stars', price: 30750, inStock: true },
-          { id: 'tg-250', gameId, type: 'stars', name: '250 Stars', amount: 250, unit: 'Stars', price: 51250, inStock: true },
-          { id: 'tg-350', gameId, type: 'stars', name: '350 Stars', amount: 350, unit: 'Stars', price: 71750, inStock: true },
-          { id: 'tg-500', gameId, type: 'stars', name: '500 Stars', amount: 500, unit: 'Stars', price: 102500, badge: 'best_value', inStock: true },
-          { id: 'tg-750', gameId, type: 'stars', name: '750 Stars', amount: 750, unit: 'Stars', price: 153750, inStock: true },
-          { id: 'tg-1000', gameId, type: 'stars', name: '1000 Stars', amount: 1000, unit: 'Stars', price: 205000, inStock: true },
+          { id: 'pubg-60',   gameId, type: 'uc', name: '60 UC',   amount: 60,   unit: 'UC', price: 11840,   inStock: true,  iconImg: '/uc-icons/uc-60.png' },
+          { id: 'pubg-325',  gameId, type: 'uc', name: '325 UC',  amount: 325,  unit: 'UC', price: 59400,   inStock: true,  iconImg: '/uc-icons/uc-325.png', badge: 'popular' },
+          { id: 'pubg-660',  gameId, type: 'uc', name: '660 UC',  amount: 660,  unit: 'UC', price: 117700,  inStock: true,  iconImg: '/uc-icons/uc-60.png' },
+          { id: 'pubg-1800', gameId, type: 'uc', name: '1800 UC', amount: 1800, unit: 'UC', price: 294800,  inStock: true,  iconImg: '/uc-icons/uc-325.png', badge: 'best_value' },
+          { id: 'pubg-3850', gameId, type: 'uc', name: '3850 UC', amount: 3850, unit: 'UC', price: 587000,  inStock: true,  iconImg: '/uc-icons/uc-60.png' },
+          { id: 'pubg-8100', gameId, type: 'uc', name: '8100 UC', amount: 8100, unit: 'UC', price: 1135000, inStock: true,  iconImg: '/uc-icons/uc-325.png' },
         ];
-      }
-      if (selectedTab === 'premium') {
+
+      case 'free-fire':
         return [
-          { id: 'tg-prem-3', gameId, type: 'premium', name: 'Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, inStock: true },
-          { id: 'tg-prem-6', gameId, type: 'premium', name: 'Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', inStock: true },
-          { id: 'tg-prem-12', gameId, type: 'premium', name: 'Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', inStock: true },
+          { id: 'ff-100', gameId, type: 'diamonds', name: '100+10 Diamonds', amount: 110, unit: 'Diamonds', price: 14000, inStock: true },
+          { id: 'ff-310', gameId, type: 'diamonds', name: '310+31 Diamonds', amount: 341, unit: 'Diamonds', price: 42000, inStock: true, badge: 'popular' },
+          { id: 'ff-520', gameId, type: 'diamonds', name: '520+52 Diamonds', amount: 572, unit: 'Diamonds', price: 69000, inStock: true },
+          { id: 'ff-1060', gameId, type: 'diamonds', name: '1060+106 Diamonds', amount: 1166, unit: 'Diamonds', price: 138000, inStock: true, badge: 'best_value' },
+          { id: 'ff-2180', gameId, type: 'diamonds', name: '2180+218 Diamonds', amount: 2398, unit: 'Diamonds', price: 276000, inStock: true },
+          { id: 'ff-weekly', gameId, type: 'pass', name: 'Haftalik Pass', amount: 1, unit: 'hafta', price: 28000, inStock: true },
+          { id: 'ff-monthly', gameId, type: 'pass', name: 'Oylik Pass', amount: 1, unit: 'oy', price: 135000, inStock: true },
         ];
-      }
-      return [
-        { id: 'tg-gift-bear', gameId, type: 'gifts', name: 'Ayiq', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/bear.png', inStock: true },
-        { id: 'tg-gift-heart', gameId, type: 'gifts', name: 'Yurak', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/heart.png', inStock: true },
-        { id: 'tg-gift-rose', gameId, type: 'gifts', name: 'AtirGul', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/rose.png', inStock: true },
-        { id: 'tg-gift-box', gameId, type: 'gifts', name: 'Sovg\'a', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift.png', inStock: true },
-        { id: 'tg-gift-champagne', gameId, type: 'gifts', name: 'Shampan', amount: 1, unit: 'dona', price: 13250, icon: 'wine', inStock: true },
-        { id: 'tg-gift-rocket', gameId, type: 'gifts', name: 'Raketa', amount: 1, unit: 'dona', price: 13250, icon: 'rocket', inStock: true },
-        { id: 'tg-gift-flower', gameId, type: 'gifts', name: 'Gul', amount: 1, unit: 'dona', price: 13250, icon: 'flower', inStock: true },
-        { id: 'tg-gift-cake', gameId, type: 'gifts', name: 'Tort', amount: 1, unit: 'dona', price: 13250, icon: 'cake', inStock: true },
-        { id: 'tg-gift-diamond', gameId, type: 'gifts', name: 'Olmos', amount: 1, unit: 'dona', price: 24500, icon: 'gem', inStock: true },
-        { id: 'tg-gift-ring', gameId, type: 'gifts', name: 'Uzuk', amount: 1, unit: 'dona', price: 24500, icon: 'ring', inStock: true },
-      ];
-    }
 
-    if (selectedTab === 'nabor') {
-      return [
-        { id: 'pubg-prime-1',  gameId, type: 'nabor', name: 'Prime (1 oy)',      amount: 1,  unit: 'oy', price: 12300,   inStock: true  },
-        { id: 'pubg-prime-3',  gameId, type: 'nabor', name: 'Prime (3 oy)',      amount: 3,  unit: 'oy', price: 35000,   inStock: false },
-        { id: 'pubg-prime-6',  gameId, type: 'nabor', name: 'Prime (6 oy)',      amount: 6,  unit: 'oy', price: 67600,   inStock: true  },
-        { id: 'pubg-prime-12', gameId, type: 'nabor', name: 'Prime (12 oy)',     amount: 12, unit: 'oy', price: 129400,  inStock: true  },
-        { id: 'pubg-plus-1',   gameId, type: 'nabor', name: 'Prime Plus (1 oy)', amount: 1,  unit: 'oy', price: 113200,  inStock: true  },
-        { id: 'pubg-plus-3',   gameId, type: 'nabor', name: 'Prime Plus (3 oy)', amount: 3,  unit: 'oy', price: 0,       inStock: false },
-        { id: 'pubg-plus-6',   gameId, type: 'nabor', name: 'Prime Plus (6 oy)', amount: 6,  unit: 'oy', price: 651000,  inStock: true  },
-        { id: 'pubg-plus-12',  gameId, type: 'nabor', name: 'Prime Plus (12 oy)',amount: 12, unit: 'oy', price: 1215000, inStock: true  },
-      ];
-    }
+      case 'mobile-legends':
+        return [
+          { id: 'mlbb-86', gameId, type: 'diamonds', name: '86 Diamonds', amount: 86, unit: 'Diamonds', price: 19000, inStock: true },
+          { id: 'mlbb-172', gameId, type: 'diamonds', name: '172 Diamonds', amount: 172, unit: 'Diamonds', price: 38000, inStock: true },
+          { id: 'mlbb-257', gameId, type: 'diamonds', name: '257 Diamonds', amount: 257, unit: 'Diamonds', price: 57000, inStock: true, badge: 'popular' },
+          { id: 'mlbb-706', gameId, type: 'diamonds', name: '706 Diamonds', amount: 706, unit: 'Diamonds', price: 152000, inStock: true, badge: 'best_value' },
+          { id: 'mlbb-2195', gameId, type: 'diamonds', name: '2195 Diamonds', amount: 2195, unit: 'Diamonds', price: 460000, inStock: true },
+          { id: 'mlbb-pass', gameId, type: 'pass', name: 'Twilight Pass', amount: 1, unit: 'pass', price: 130000, inStock: true },
+        ];
 
-    return [
-      { id: 'pubg-60',   gameId, type: 'uc', name: '60 UC',   amount: 60,   unit: 'UC', price: 11840,   inStock: true,  iconImg: '/uc-icons/uc-60.png' },
-      { id: 'pubg-325',  gameId, type: 'uc', name: '325 UC',  amount: 325,  unit: 'UC', price: 59400,   inStock: true,  iconImg: '/uc-icons/uc-325.png' },
-      { id: 'pubg-660',  gameId, type: 'uc', name: '660 UC',  amount: 660,  unit: 'UC', price: 117700,  inStock: true,  iconImg: '/uc-icons/uc-60.png' },
-      { id: 'pubg-1800', gameId, type: 'uc', name: '1800 UC', amount: 1800, unit: 'UC', price: 294800,  inStock: true,  iconImg: '/uc-icons/uc-325.png' },
-      { id: 'pubg-3850', gameId, type: 'uc', name: '3850 UC', amount: 3850, unit: 'UC', price: 587000,  inStock: true,  iconImg: '/uc-icons/uc-60.png' },
-      { id: 'pubg-8100', gameId, type: 'uc', name: '8100 UC', amount: 8100, unit: 'UC', price: 1135000, inStock: true,  iconImg: '/uc-icons/uc-325.png' },
-    ];
+      case 'standoff-2':
+        return [
+          { id: 'so2-100', gameId, type: 'gold', name: '100 Gold', amount: 100, unit: 'Gold', price: 18000, inStock: true },
+          { id: 'so2-500', gameId, type: 'gold', name: '500 Gold', amount: 500, unit: 'Gold', price: 85000, inStock: true, badge: 'popular' },
+          { id: 'so2-1000', gameId, type: 'gold', name: '1000 Gold', amount: 1000, unit: 'Gold', price: 165000, inStock: true, badge: 'best_value' },
+          { id: 'so2-3000', gameId, type: 'gold', name: '3000 Gold', amount: 3000, unit: 'Gold', price: 475000, inStock: true },
+          { id: 'so2-pass', gameId, type: 'pass', name: 'Gold Pass', amount: 1, unit: 'pass', price: 115000, inStock: true },
+        ];
+
+      case 'telegram':
+        if (selectedTab === 'stars') {
+          return [
+            { id: 'tg-50', gameId, type: 'stars', name: '50 Stars', amount: 50, unit: 'Stars', price: 10250, inStock: true },
+            { id: 'tg-75', gameId, type: 'stars', name: '75 Stars', amount: 75, unit: 'Stars', price: 15375, inStock: true },
+            { id: 'tg-100', gameId, type: 'stars', name: '100 Stars', amount: 100, unit: 'Stars', price: 20500, badge: 'popular', inStock: true },
+            { id: 'tg-150', gameId, type: 'stars', name: '150 Stars', amount: 150, unit: 'Stars', price: 30750, inStock: true },
+            { id: 'tg-250', gameId, type: 'stars', name: '250 Stars', amount: 250, unit: 'Stars', price: 51250, inStock: true },
+            { id: 'tg-350', gameId, type: 'stars', name: '350 Stars', amount: 350, unit: 'Stars', price: 71750, inStock: true },
+            { id: 'tg-500', gameId, type: 'stars', name: '500 Stars', amount: 500, unit: 'Stars', price: 102500, badge: 'best_value', inStock: true },
+            { id: 'tg-750', gameId, type: 'stars', name: '750 Stars', amount: 750, unit: 'Stars', price: 153750, inStock: true },
+            { id: 'tg-1000', gameId, type: 'stars', name: '1000 Stars', amount: 1000, unit: 'Stars', price: 205000, inStock: true },
+          ];
+        }
+        if (selectedTab === 'premium') {
+          return [
+            { id: 'tg-prem-3', gameId, type: 'premium', name: 'Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, inStock: true },
+            { id: 'tg-prem-6', gameId, type: 'premium', name: 'Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', inStock: true },
+            { id: 'tg-prem-12', gameId, type: 'premium', name: 'Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', inStock: true },
+          ];
+        }
+        return [
+          { id: 'tg-gift-bear', gameId, type: 'gifts', name: 'Ayiq', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/bear.png', inStock: true },
+          { id: 'tg-gift-heart', gameId, type: 'gifts', name: 'Yurak', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/heart.png', inStock: true },
+          { id: 'tg-gift-rose', gameId, type: 'gifts', name: 'AtirGul', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/rose.png', inStock: true },
+          { id: 'tg-gift-box', gameId, type: 'gifts', name: "Sovg'a", amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift.png', inStock: true },
+          { id: 'tg-gift-champagne', gameId, type: 'gifts', name: 'Shampan', amount: 1, unit: 'dona', price: 13250, icon: 'wine', inStock: true },
+          { id: 'tg-gift-rocket', gameId, type: 'gifts', name: 'Raketa', amount: 1, unit: 'dona', price: 13250, icon: 'rocket', inStock: true },
+          { id: 'tg-gift-flower', gameId, type: 'gifts', name: 'Gul', amount: 1, unit: 'dona', price: 13250, icon: 'flower', inStock: true },
+          { id: 'tg-gift-cake', gameId, type: 'gifts', name: 'Tort', amount: 1, unit: 'dona', price: 13250, icon: 'cake', inStock: true },
+          { id: 'tg-gift-diamond', gameId, type: 'gifts', name: 'Olmos', amount: 1, unit: 'dona', price: 24500, icon: 'gem', inStock: true },
+          { id: 'tg-gift-ring', gameId, type: 'gifts', name: 'Uzuk', amount: 1, unit: 'dona', price: 24500, icon: 'ring', inStock: true },
+        ];
+
+      case 'telegram-premium':
+        return [
+          { id: 'tgp-3', gameId, type: 'premium', name: 'Telegram Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, inStock: true },
+          { id: 'tgp-6', gameId, type: 'premium', name: 'Telegram Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', inStock: true },
+          { id: 'tgp-12', gameId, type: 'premium', name: 'Telegram Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', inStock: true },
+        ];
+
+      case 'steam':
+        return [
+          { id: 'steam-5', gameId, type: 'wallet', name: '5$ Steam Wallet', amount: 5, unit: 'USD', price: 68000, inStock: true },
+          { id: 'steam-10', gameId, type: 'wallet', name: '10$ Steam Wallet', amount: 10, unit: 'USD', price: 135000, inStock: true, badge: 'popular' },
+          { id: 'steam-20', gameId, type: 'wallet', name: '20$ Steam Wallet', amount: 20, unit: 'USD', price: 270000, inStock: true, badge: 'best_value' },
+          { id: 'steam-50', gameId, type: 'wallet', name: '50$ Steam Wallet', amount: 50, unit: 'USD', price: 675000, inStock: true },
+          { id: 'steam-100', gameId, type: 'wallet', name: '100$ Steam Wallet', amount: 100, unit: 'USD', price: 1340000, inStock: true },
+        ];
+
+      case 'brawl-stars':
+        return [
+          { id: 'bs-30', gameId, type: 'gems', name: '30 Gems', amount: 30, unit: 'Gems', price: 26000, inStock: true },
+          { id: 'bs-80', gameId, type: 'gems', name: '80 Gems', amount: 80, unit: 'Gems', price: 65000, inStock: true, badge: 'popular' },
+          { id: 'bs-170', gameId, type: 'gems', name: '170 Gems', amount: 170, unit: 'Gems', price: 129000, inStock: true, badge: 'best_value' },
+          { id: 'bs-360', gameId, type: 'gems', name: '360 Gems', amount: 360, unit: 'Gems', price: 255000, inStock: true },
+          { id: 'bs-pass', gameId, type: 'pass', name: 'Brawl Pass Plus', amount: 1, unit: 'pass', price: 135000, inStock: true },
+        ];
+
+      case 'cs2':
+        return [
+          { id: 'cs2-prime', gameId, type: 'status', name: 'CS2 Prime Status', amount: 1, unit: 'status', price: 195000, inStock: true, badge: 'best_value' },
+          { id: 'cs2-revo', gameId, type: 'case', name: 'Revolution Case', amount: 1, unit: 'keysiz', price: 12000, inStock: true },
+          { id: 'cs2-dreams', gameId, type: 'case', name: 'Dreams & Nightmares Case', amount: 1, unit: 'keysiz', price: 15000, inStock: true, badge: 'popular' },
+          { id: 'cs2-kilo', gameId, type: 'case', name: 'Kilowatt Case', amount: 1, unit: 'keysiz', price: 22000, inStock: true },
+          { id: 'cs2-ak47-redline', gameId, type: 'skin', name: 'AK-47 | Redline (FT)', amount: 1, unit: 'skin', price: 210000, inStock: true },
+        ];
+
+      default:
+        return [];
+    }
   };
 
   const packages = getPackages();
@@ -180,26 +244,21 @@ export const GameDetailPage: React.FC = () => {
   const selectedPackage =
     selectedPackId === 'tg-stars-custom' ? customStarsPack : packages.find((p) => p.id === selectedPackId);
 
-  // Player ID: faqat format tekshiriladi; to'g'riligini foydalanuvchi tasdiqlaydi
+  // Player ID Validation
   const cleanId = playerId.trim();
-  const idFormatOk = isTelegram
-    ? /^@?[A-Za-z0-9_]{5,32}$/.test(cleanId)
-    : /^\d{5,20}$/.test(cleanId);
+  const idFormatOk = cleanId.length >= 3;
   useEffect(() => {
     setIdConfirmed(false);
   }, [playerId]);
+
   const verificationResult: { valid: boolean; error?: string } | null = !cleanId
     ? null
     : !idFormatOk
-    ? {
-        valid: false,
-        error: isTelegram
-          ? "Username yoki ID noto'g'ri formatda"
-          : "ID faqat raqamlardan iborat bo'lishi kerak (kamida 5 ta)",
-      }
+    ? { valid: false, error: "ID kamida 3 belgidan iborat bo'lishi kerak" }
     : idConfirmed
     ? { valid: true }
     : null;
+
   useEffect(() => {
     if (idConfirmed && cleanId) {
       localStorage.setItem(savedPlayerIdKey, cleanId);
@@ -242,7 +301,7 @@ export const GameDetailPage: React.FC = () => {
     }
   };
 
-  // Buyurtma: narx serverda hisoblanadi; xatoda soxta muvaffaqiyat ko'rsatilmaydi
+  // Buyurtma yuborish
   const handleConfirmOrder = async () => {
     if (isSubmittingOrder || !selectedPackage) return;
     setIsSubmittingOrder(true);
@@ -267,7 +326,7 @@ export const GameDetailPage: React.FC = () => {
       }
       const msg =
         err?.response?.status === 401
-          ? "Buyurtma berish uchun Telegram orqali kiring"
+          ? "Buyurtma berish uchun tizimga kiring"
           : data?.message || "Buyurtma yuborilmadi. Qayta urinib ko'ring.";
       toastError(Array.isArray(msg) ? msg.join(', ') : msg);
       tg.haptic.notification('error');
@@ -289,8 +348,28 @@ export const GameDetailPage: React.FC = () => {
     ? "Player ID xato"
     : `Davom etish · ${formatUzSum(selectedPackage.price)}`;
 
+  const getIdLabelAndPlaceholder = () => {
+    switch (gameId) {
+      case 'telegram':
+      case 'telegram-premium':
+        return { label: "Telegram Username yoki ID", placeholder: "@username yoki 12345678" };
+      case 'mobile-legends':
+        return { label: "User ID va Zone ID", placeholder: "Masalan: 12345678 (1234)" };
+      case 'brawl-stars':
+        return { label: "Player Tag", placeholder: "Masalan: #9VPU802" };
+      case 'steam':
+        return { label: "Steam Login yoki Profil havolasi", placeholder: "Steam login yoki profil ID" };
+      case 'cs2':
+        return { label: "Steam Trade URL yoki Profil", placeholder: "Trade URL yoki Profil" };
+      default:
+        return { label: "O'yinchi ID raqami", placeholder: "Masalan: 512894192" };
+    }
+  };
+
+  const { label: idLabel, placeholder: idPlaceholder } = getIdLabelAndPlaceholder();
+
   return (
-    <div className="relative min-h-screen bg-app text-main font-sans pb-32 select-none">
+    <div className="relative min-h-screen bg-app text-main font-sans pb-36 select-none">
       {/* ─── 1. Top Bar: Orqaga + Hamyon Balans (TezPIN 1:1) ─── */}
       <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
         <button
@@ -348,8 +427,8 @@ export const GameDetailPage: React.FC = () => {
       </div>
 
       {/* ─── 3. Tabs (UC | Naborlar yoki Stars | Premium | Sovg'alar) ─── */}
-      <div className="px-3.5 mb-3">
-        {isTelegram ? (
+      {isTelegram && (
+        <div className="px-3.5 mb-3">
           <div className="grid grid-cols-3 p-1 bg-surface-1 border border-line rounded-2xl gap-1">
             <button
               type="button"
@@ -397,7 +476,11 @@ export const GameDetailPage: React.FC = () => {
               🎁 Sovg'alar
             </button>
           </div>
-        ) : (
+        </div>
+      )}
+
+      {gameId === 'pubg-mobile' && (
+        <div className="px-3.5 mb-3">
           <div className="grid grid-cols-2 p-1 bg-surface-1 border border-line rounded-2xl gap-1">
             <button
               type="button"
@@ -431,21 +514,21 @@ export const GameDetailPage: React.FC = () => {
               🎒 Naborlar
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* ─── 4. Wide Banner (Bentley / Promo - TezPIN 1:1) ─── */}
+      {/* ─── 4. Wide Banner ─── */}
       <div className="px-3.5 mb-3">
         <div className="w-full h-16 rounded-xl overflow-hidden border border-line shadow-xs">
           <img
             src="/banners/bentley-wide.png"
-            alt="Bentley Promo"
+            alt="Promo"
             className="w-full h-full object-cover"
           />
         </div>
       </div>
 
-      {/* Telegram Sovg'alar Ogohlantirish bloki (TezPIN 1:1) */}
+      {/* Telegram Sovg'alar Ogohlantirish bloki */}
       {isTelegram && selectedTab === 'gifts' && (
         <div className="px-3.5 mb-3">
           <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-start gap-2.5">
@@ -489,12 +572,6 @@ export const GameDetailPage: React.FC = () => {
           </div>
         )}
 
-        {!SELLABLE_GAMES.includes(gameId) && (
-          <div className="bg-surface-1 border border-line rounded-2xl p-6 text-center text-xs text-sec">
-            Bu o'yin uchun paketlar tez orada qo'shiladi.
-          </div>
-        )}
-
         <div className="grid grid-cols-2 gap-2.5">
           {packages.map((pack) => {
             const isSelected = selectedPackId === pack.id;
@@ -525,6 +602,16 @@ export const GameDetailPage: React.FC = () => {
                     <span className="text-2xl">⭐</span>
                   ) : pack.type === 'premium' ? (
                     <span className="text-2xl">💎</span>
+                  ) : pack.type === 'diamonds' ? (
+                    <span className="text-2xl">💎</span>
+                  ) : pack.type === 'gold' ? (
+                    <span className="text-2xl">🪙</span>
+                  ) : pack.type === 'gems' ? (
+                    <span className="text-2xl">🟢</span>
+                  ) : pack.type === 'wallet' ? (
+                    <span className="text-2xl">💵</span>
+                  ) : pack.type === 'case' ? (
+                    <span className="text-2xl">📦</span>
                   ) : (
                     <span className="text-2xl">🎁</span>
                   )}
@@ -555,12 +642,11 @@ export const GameDetailPage: React.FC = () => {
           })}
         </div>
 
-        {/* ─── 6. Player ID Block (Progressive Disclosure) ─── */}
-        {SELLABLE_GAMES.includes(gameId) && (
+        {/* ─── 6. Player ID Block ─── */}
         <div className="bg-surface-1 border border-line rounded-2xl p-4 shadow-xs flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-main">
-              {isTelegram ? "Telegram Username yoki ID" : "O'yinchi ID raqami"}
+              {idLabel}
             </label>
             <button
               type="button"
@@ -580,7 +666,7 @@ export const GameDetailPage: React.FC = () => {
               type="text"
               value={playerId}
               onChange={(e) => setPlayerId(e.target.value)}
-              placeholder={isTelegram ? "@username yoki ID" : "Masalan: 512894192"}
+              placeholder={idPlaceholder}
               className="w-full bg-surface-2 border border-line rounded-xl px-3.5 py-3 text-sm text-main font-bold outline-none focus:border-accent transition-colors tabular-nums"
             />
             {isValidating && (
@@ -610,7 +696,7 @@ export const GameDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* ID tasdig'i (o'yin API'si ulanmaguncha foydalanuvchi o'zi tasdiqlaydi) */}
+          {/* ID tasdig'i */}
           {idFormatOk && !idConfirmed && (
             <button
               type="button"
@@ -646,11 +732,10 @@ export const GameDetailPage: React.FC = () => {
             </div>
           )}
         </div>
-        )}
       </div>
 
-      {/* ─── 7. Sticky Bottom CTA (MainButton) ─── */}
-      <div className="fixed bottom-0 left-0 right-0 p-3.5 bg-surface-1/95 backdrop-blur-md border-t border-line z-30 select-none">
+      {/* ─── 7. Sticky Bottom CTA (MainButton) — Bug #1 Fix: prominent z-50 with safe area padding ─── */}
+      <div className="fixed bottom-0 left-0 right-0 p-3.5 pb-[max(14px,env(safe-area-inset-bottom,14px))] bg-surface-1/95 backdrop-blur-xl border-t border-line z-50 select-none shadow-2xl">
         <div className="max-w-md mx-auto">
           <Button
             fullWidth
@@ -658,7 +743,7 @@ export const GameDetailPage: React.FC = () => {
             variant="primary"
             disabled={!isReadyToProceed}
             onClick={handleCheckout}
-            className="shadow-xl font-extrabold text-sm"
+            className="shadow-xl font-extrabold text-sm py-3.5"
           >
             {mainButtonText}
           </Button>
@@ -772,7 +857,7 @@ export const GameDetailPage: React.FC = () => {
         <div className="p-3 flex flex-col gap-3 text-xs text-sec leading-relaxed">
           <p>
             1. O'yinni oching va asosiy menyudagi profil rasmingizni bosing.<br />
-            2. Profil oynasida ismingiz yonida 8-10 xonali raqamli ID ko'rinadi.<br />
+            2. Profil oynasida ismingiz yonida raqamli yoki matnli ID ko'rinadi.<br />
             3. "Nusxalash" belgisini bosing va shu yerga qo'ying.
           </p>
           <Button fullWidth variant="secondary" onClick={() => setShowGuideSheet(false)}>

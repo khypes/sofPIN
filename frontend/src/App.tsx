@@ -17,6 +17,16 @@ import ProfilePage from './pages/ProfilePage';
 import { UiShowcasePage } from './pages/UiShowcasePage';
 import { ToastProvider, useToast } from './ui/Toast';
 
+// Admin panel imports
+import AdminLayout from './pages/admin/AdminLayout';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminOrdersPage from './pages/admin/AdminOrdersPage';
+import AdminTopUpPage from './pages/admin/AdminTopUpPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminAccountsPage from './pages/admin/AdminAccountsPage';
+import adminApi from './adminApi';
+
 const queryClient = new QueryClient();
 
 // Ilova Kontenti va Auth Gate nazorati
@@ -56,6 +66,17 @@ const AppContent: React.FC = () => {
         }
       />
 
+      {/* Admin Panel Marshrutlari (Bug #7 Fix) */}
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboardPage adminApi={adminApi} />} />
+        <Route path="orders" element={<AdminOrdersPage adminApi={adminApi} />} />
+        <Route path="topups" element={<AdminTopUpPage adminApi={adminApi} />} />
+        <Route path="users" element={<AdminUsersPage adminApi={adminApi} />} />
+        <Route path="accounts" element={<AdminAccountsPage adminApi={adminApi} />} />
+      </Route>
+
       {/* Mini App 4-Tab Shell */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
@@ -80,13 +101,15 @@ const App: React.FC = () => {
       if (WebApp.ready) WebApp.ready();
       if (WebApp.expand) WebApp.expand();
 
-      // Saqlangan yoki Telegram mavzusiga moslashish
+      // Saqlangan yoki Telegram mavzusiga moslashish (Bug #3 Fix)
       const savedTheme = localStorage.getItem('fastpin_theme') || WebApp.colorScheme || 'dark';
       document.documentElement.setAttribute('data-theme', savedTheme);
       if (savedTheme === 'light') {
         document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
       } else {
         document.documentElement.classList.remove('light');
+        document.documentElement.classList.add('dark');
       }
     } catch (e) {
       console.warn('Telegram SDK initialization failed', e);

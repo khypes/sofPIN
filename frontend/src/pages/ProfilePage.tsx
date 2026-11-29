@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Tag,
@@ -11,12 +12,14 @@ import {
   Copy,
   Check,
   ChevronRight,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { tg } from '../lib/telegram';
 import { BottomSheet, Button } from '../ui';
 
 const ProfilePage: React.FC = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -243,6 +246,24 @@ const ProfilePage: React.FC = () => {
                 <FileText className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-main">{t('profile.terms')}</span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-sec" />
+          </button>
+
+          {/* 7. Admin Panel (Bug #7 Fix) */}
+          <button
+            type="button"
+            onClick={() => {
+              tg.haptic.impact('light');
+              navigate('/admin');
+            }}
+            className="w-full flex items-center justify-between p-3.5 hover:bg-surface-2 transition-colors cursor-pointer text-left border-t border-line"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400 shrink-0">
+                <Shield className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-bold text-main">Admin panel</span>
             </div>
             <ChevronRight className="w-4 h-4 text-sec" />
           </button>

@@ -10,7 +10,7 @@ import {
   Sun,
   Moon,
   Search,
-  Bot,
+  Flame,
 } from 'lucide-react';
 import {
   GameCard,
@@ -34,14 +34,18 @@ export const HomePage: React.FC = () => {
   const [showSearch, setShowSearch] = useState(false);
   const [activeTab, setActiveTab] = useState<'games' | 'services'>('games');
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
-  const [theme, setTheme] = useState<'dark' | 'light'>(
-    document.documentElement.classList.contains('light') ? 'light' : 'dark'
-  );
+
+  // Theme sinxronizatsiyasi (Bug #3 Fix)
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('fastpin_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return document.documentElement.classList.contains('light') ? 'light' : 'dark';
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsLoading(false);
-    }, 300);
+    }, 150);
     return () => clearTimeout(timer);
   }, []);
 
@@ -50,8 +54,13 @@ export const HomePage: React.FC = () => {
     setTheme(next);
     localStorage.setItem('fastpin_theme', next);
     document.documentElement.setAttribute('data-theme', next);
-    if (next === 'light') document.documentElement.classList.add('light');
-    else document.documentElement.classList.remove('light');
+    if (next === 'light') {
+      document.documentElement.classList.add('light');
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.remove('light');
+      document.documentElement.classList.add('dark');
+    }
     tg.haptic.impact('light');
   };
 
@@ -60,7 +69,7 @@ export const HomePage: React.FC = () => {
     setHasError(false);
     setTimeout(() => {
       setIsLoading(false);
-    }, 300);
+    }, 150);
   };
 
   const filteredGames = MOCK_GAMES.filter((g) => {
@@ -69,7 +78,7 @@ export const HomePage: React.FC = () => {
     return matchesTab && matchesSearch;
   });
 
-  const userName = user?.firstName || 'Foydalanuvchi';
+  const userName = user?.firstName || user?.username || 'Foydalanuvchi';
   const userBalance = user?.balance ?? 0;
 
   if (hasError) {
@@ -86,7 +95,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4 px-3.5 pt-3 pb-24 font-sans select-none">
-      {/* ─── 1. Header: Xush kelibsiz + Name + Theme/Bot Actions (TezPIN 1:1) ─── */}
+      {/* ─── 1. Header: Xush kelibsiz + Name + sofPIN Logo & Theme (Bug #4 Fix) ─── */}
       <div className="flex items-center justify-between pt-1">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-green-400 flex items-center justify-center font-black text-white text-base shadow-sm">
@@ -94,18 +103,28 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="flex flex-col">
             <span className="text-[11px] text-sec font-medium leading-tight">Xush kelibsiz</span>
-            <h2 className="text-base font-extrabold text-main truncate max-w-[160px] leading-snug">
+            <h2 className="text-base font-extrabold text-main truncate max-w-[150px] leading-snug">
               {userName}
             </h2>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Theme Switcher Button */}
+          {/* sofPIN Rasmiy Brand Logosi (Bug #4) */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-2 border border-line shadow-xs">
+            <div className="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center shadow-xs">
+              <Flame className="w-2.5 h-2.5 text-white" />
+            </div>
+            <span className="text-xs font-black tracking-tight text-main font-sans">
+              sof<span className="text-accent font-black">PIN</span>
+            </span>
+          </div>
+
+          {/* Theme Switcher Button (Bug #3) */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-full bg-surface-2 border border-line flex items-center justify-center text-main active:scale-95 transition-all"
+            className="w-9 h-9 rounded-full bg-surface-2 border border-line flex items-center justify-center text-main active:scale-95 transition-all shadow-xs"
             aria-label="Mavzuni o'zgartirish"
           >
             {theme === 'dark' ? (
@@ -114,20 +133,10 @@ export const HomePage: React.FC = () => {
               <Moon className="w-4 h-4 text-indigo-500" />
             )}
           </button>
-
-          {/* Bot / Support Avatar */}
-          <button
-            type="button"
-            onClick={() => setActiveSheet('help')}
-            className="w-9 h-9 rounded-full bg-[#2563eb] text-white flex items-center justify-center active:scale-95 transition-all shadow-sm"
-            aria-label="Yordam"
-          >
-            <Bot className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
-      {/* ─── 2. Banners (Bentley & Brawl Stars Promo) ─── */}
+      {/* ─── 2. Banners ─── */}
       <div className="grid grid-cols-2 gap-2.5">
         {MOCK_BANNERS.map((b) => (
           <div
@@ -257,7 +266,7 @@ export const HomePage: React.FC = () => {
         </button>
       </div>
 
-      {/* Qidiruv satri ochilganda */}
+      {/* Qidiruv satri */}
       {showSearch && (
         <div className="animate-in fade-in duration-150">
           <input

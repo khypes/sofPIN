@@ -37,7 +37,7 @@
   --duration-normal: 250ms;
 }
 
-[data-theme="light"], .light {
+[data-theme="light"], .light, html.light {
   --bg: #F8FAFC;
   --surface-1: #FFFFFF;
   --surface-2: #F1F5F9;
@@ -115,6 +115,8 @@
 
 .border-main { border-color: var(--border); }
 .border-focus { border-color: var(--border-focus); }
+.border-line { border-color: var(--border); }
+.border-line-focus { border-color: var(--border-focus); }
 
 .rounded-sm-app { border-radius: var(--radius-sm); }
 .rounded-md-app { border-radius: var(--radius-md); }

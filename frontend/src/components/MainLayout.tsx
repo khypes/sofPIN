@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate, Outlet } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { BottomNav, type TabKey } from '../ui';
 import { tg } from '../lib/telegram';
 
@@ -52,27 +52,30 @@ export const MainLayout: React.FC = () => {
     }
   }, [location.pathname, navigate]);
 
-  return (
-    <div className="relative min-h-screen bg-app text-main font-sans pb-20 max-w-md mx-auto">
-      {/* Sahifa o'tish animatsiyalari */}
-      <AnimatePresence mode="wait">
-        <motion.main
-          key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-          className="w-full"
-        >
-          <Outlet />
-        </motion.main>
-      </AnimatePresence>
+  // Bug #1 Fix: Detail yoki Checkout sahifalarida pastki 4-tab BottomNav berkitiladi
+  const isDetailPage =
+    location.pathname.startsWith('/game/') || location.pathname.startsWith('/order/');
 
-      {/* 4 tabli BottomNav */}
-      <BottomNav
-        currentTab={getCurrentTab()}
-        onTabChange={handleTabChange}
-      />
+  return (
+    <div className={`relative min-h-screen bg-app text-main font-sans max-w-md mx-auto ${isDetailPage ? 'pb-0' : 'pb-20'}`}>
+      {/* Silliq, qayta yuklanmasdan o'tuvchi sahifa renderi (Bug #6 Fix) */}
+      <motion.main
+        key={location.pathname}
+        initial={{ opacity: 0.85 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.12 }}
+        className="w-full"
+      >
+        <Outlet />
+      </motion.main>
+
+      {/* 4 tabli BottomNav faqat asosiy tablarda ko'rinadi */}
+      {!isDetailPage && (
+        <BottomNav
+          currentTab={getCurrentTab()}
+          onTabChange={handleTabChange}
+        />
+      )}
     </div>
   );
 };
