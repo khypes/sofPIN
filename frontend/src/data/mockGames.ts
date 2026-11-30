@@ -107,22 +107,3 @@ export const MOCK_GAMES: GameItem[] = [
     description: 'Pass Royale va Gems',
   },
 ];
-
-export const MOCK_BANNERS = [
-  {
-    id: 'b1',
-    title: 'BENTLEY O\'YINDA TAKLIF QILISH!',
-    subtitle: 'PUBG Mobile yangi avtomobil skinlari',
-    badge: 'YANGI',
-    imageUrl: '/banners/banner1.png',
-    bgGradient: 'from-blue-900 via-indigo-950 to-slate-950',
-  },
-  {
-    id: 'b2',
-    title: 'PRO PASS YANGILANDI PROPUSKNI OLISH!',
-    subtitle: 'Brawl Stars yangi mavsumi boshlandi',
-    badge: 'AKSIYA',
-    imageUrl: '/banners/banner2.png',
-    bgGradient: 'from-indigo-900 via-purple-950 to-slate-950',
-  },
-];

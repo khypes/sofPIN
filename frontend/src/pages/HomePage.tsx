@@ -20,7 +20,7 @@ import {
   Button,
 } from '../ui';
 import { useAuth } from '../context/AuthContext';
-import { MOCK_GAMES, MOCK_BANNERS } from '../data/mockGames';
+import { MOCK_GAMES } from '../data/mockGames';
 import { tg } from '../lib/telegram';
 import api from '../api';
 import { mediaUrl } from '../lib/apiBase';
@@ -151,27 +151,6 @@ export const HomePage: React.FC = () => {
             )}
           </button>
         </div>
-      </div>
-
-      {/* ─── 2. Banners ─── */}
-      <div className="grid grid-cols-2 gap-2.5">
-        {MOCK_BANNERS.map((b) => (
-          <div
-            key={b.id}
-            onClick={() => {
-              tg.haptic.impact('light');
-              if (b.id === 'b1') navigate('/game/pubg-mobile');
-              else if (b.id === 'b2') navigate('/game/brawl-stars');
-            }}
-            className="relative h-24 rounded-2xl overflow-hidden cursor-pointer active:scale-98 transition-transform border border-line/60 shadow-sm"
-          >
-            <img
-              src={b.imageUrl}
-              alt={b.title}
-              className="w-full h-full object-cover object-center"
-            />
-          </div>
-        ))}
       </div>
 
       {/* ─── 3. Wallet Card (Exact TezPIN Deep Blue Card + Yellow CTA) ─── */}

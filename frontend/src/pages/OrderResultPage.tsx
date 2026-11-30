@@ -97,8 +97,8 @@ export const OrderResultPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col items-center justify-center p-6 gap-3">
-        <div className="w-10 h-10 border-3 border-[var(--color-accent)] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center p-6 gap-3">
+        <div className="w-10 h-10 border-3 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-[var(--color-text-2)] font-medium">Buyurtma holati tekshirilmoqda...</p>
       </div>
     );
@@ -106,12 +106,12 @@ export const OrderResultPage: React.FC = () => {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col items-center justify-center p-6 text-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-[var(--color-danger)]/15 border-2 border-[var(--color-danger)] flex items-center justify-center text-[var(--color-danger)]">
+      <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center p-6 text-center gap-4">
+        <div className="w-16 h-16 rounded-full bg-[var(--danger)]/15 border-2 border-[var(--danger)] flex items-center justify-center text-[var(--danger)]">
           <AlertCircle className="w-8 h-8" />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-[var(--color-text)]">Buyurtma topilmadi</h2>
+          <h2 className="text-lg font-bold text-[var(--text)]">Buyurtma topilmadi</h2>
           <p className="text-xs text-[var(--color-text-2)] mt-1 max-w-xs">
             {error || 'Buyurtma mavjud emas yoki unga kirish uchun ruxsat berilmagan.'}
           </p>
@@ -129,16 +129,16 @@ export const OrderResultPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-20 safe-top">
+    <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] pb-20" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-[var(--color-bg)]/90 backdrop-blur-md px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between">
+      <div className="sticky top-0 z-20 bg-[var(--bg)]/90 backdrop-blur-md px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
         <h1 className="text-base font-bold flex items-center gap-2">
-          <Receipt className="w-4 h-4 text-[var(--color-accent)]" />
+          <Receipt className="w-4 h-4 text-[var(--accent)]" />
           Buyurtma holati
         </h1>
         <button
           onClick={() => navigate('/')}
-          className="text-xs font-semibold text-[var(--color-accent)] p-1 cursor-pointer"
+          className="text-xs font-semibold text-[var(--accent)] p-1 cursor-pointer"
         >
           Bosh sahifa
         </button>
@@ -155,19 +155,19 @@ export const OrderResultPage: React.FC = () => {
           {isCompleted && (
             <>
               <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-[var(--color-success)]/15 border-2 border-[var(--color-success)] flex items-center justify-center text-[var(--color-success)] shadow-lg shadow-[var(--color-success)]/10">
+                <div className="w-20 h-20 rounded-full bg-[var(--success)]/15 border-2 border-[var(--success)] flex items-center justify-center text-[var(--success)] shadow-lg shadow-[var(--success)]/10">
                   <CheckCircle2 className="w-10 h-10" />
                 </div>
-                <div className="absolute -bottom-1 -right-1 bg-[var(--color-accent)] text-white p-1 rounded-full text-xs">
+                <div className="absolute -bottom-1 -right-1 bg-[var(--accent)] text-white p-1 rounded-full text-xs">
                   ⚡
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-success)] bg-[var(--color-success)]/10 px-2.5 py-0.5 rounded-[var(--radius-pill)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--success)] bg-[var(--success)]/10 px-2.5 py-0.5 rounded-[var(--radius-pill)]">
                   Muvaffaqiyatli yetkazildi
                 </span>
-                <h2 className="text-2xl font-black text-[var(--color-text)] mt-2">
+                <h2 className="text-2xl font-black text-[var(--text)] mt-2">
                   Buyurtma bajarildi!
                 </h2>
                 <p className="text-xs text-[var(--color-text-2)] mt-1 max-w-xs">
@@ -192,7 +192,7 @@ export const OrderResultPage: React.FC = () => {
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-500 bg-amber-500/10 px-2.5 py-0.5 rounded-[var(--radius-pill)]">
                   Ko'rib chiqilmoqda
                 </span>
-                <h2 className="text-2xl font-black text-[var(--color-text)] mt-2">
+                <h2 className="text-2xl font-black text-[var(--text)] mt-2">
                   Buyurtma qabul qilindi!
                 </h2>
                 <p className="text-xs text-[var(--color-text-2)] mt-1 max-w-xs">
@@ -204,14 +204,14 @@ export const OrderResultPage: React.FC = () => {
 
           {isRefunded && (
             <>
-              <div className="w-20 h-20 rounded-full bg-[var(--color-danger)]/15 border-2 border-[var(--color-danger)] flex items-center justify-center text-[var(--color-danger)]">
+              <div className="w-20 h-20 rounded-full bg-[var(--danger)]/15 border-2 border-[var(--danger)] flex items-center justify-center text-[var(--danger)]">
                 <AlertCircle className="w-10 h-10" />
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-danger)] bg-[var(--color-danger)]/10 px-2.5 py-0.5 rounded-[var(--radius-pill)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--danger)] bg-[var(--danger)]/10 px-2.5 py-0.5 rounded-[var(--radius-pill)]">
                   Qaytarildi / Bekor qilindi
                 </span>
-                <h2 className="text-xl font-extrabold text-[var(--color-text)] mt-2">
+                <h2 className="text-xl font-extrabold text-[var(--text)] mt-2">
                   Buyurtma bajarilmadi
                 </h2>
                 <p className="text-xs text-[var(--color-text-2)] mt-1 max-w-xs">
@@ -224,23 +224,23 @@ export const OrderResultPage: React.FC = () => {
 
         {/* Real Delivery Progress Timeline */}
         {!isRefunded && (
-          <Card className="p-4 border border-[var(--color-border)] bg-[var(--color-surface)]">
+          <Card className="p-4 border border-[var(--border)] bg-[var(--surface-1)]">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-2)] mb-3 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[var(--color-accent)]" />
+              <ShieldCheck className="w-4 h-4 text-[var(--accent)]" />
               Yetkazish jarayoni
             </h3>
 
             <div className="flex flex-col gap-3">
               {/* Step 1: To'lov */}
               <div className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-[var(--color-success)] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                <div className="w-6 h-6 rounded-full bg-[var(--success)] text-white flex items-center justify-center text-xs font-bold shrink-0">
                   ✓
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs font-bold text-[var(--color-text)]">To'lov qabul qilindi</p>
+                  <p className="text-xs font-bold text-[var(--text)]">To'lov qabul qilindi</p>
                   <p className="text-[11px] text-[var(--color-text-2)]">FastPAY hamyonidan yechildi</p>
                 </div>
-                <span className="text-[10px] text-[var(--color-success)] font-semibold">Tayyor</span>
+                <span className="text-[10px] text-[var(--success)] font-semibold">Tayyor</span>
               </div>
 
               {/* Step 2: Tekshiruv / Provayder */}
@@ -248,14 +248,14 @@ export const OrderResultPage: React.FC = () => {
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     isCompleted
-                      ? 'bg-[var(--color-success)] text-white'
+                      ? 'bg-[var(--success)] text-white'
                       : 'bg-amber-500 text-white'
                   }`}
                 >
                   {isCompleted ? '✓' : '2'}
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs font-bold text-[var(--color-text)]">
+                  <p className="text-xs font-bold text-[var(--text)]">
                     {isCompleted ? 'O\'yin provayderiga yetkazildi' : 'Tekshiruv va ijro jarayoni'}
                   </p>
                   <p className="text-[11px] text-[var(--color-text-2)]">
@@ -264,7 +264,7 @@ export const OrderResultPage: React.FC = () => {
                 </div>
                 <span
                   className={`text-[10px] font-semibold ${
-                    isCompleted ? 'text-[var(--color-success)]' : 'text-amber-500'
+                    isCompleted ? 'text-[var(--success)]' : 'text-amber-500'
                   }`}
                 >
                   {isCompleted ? 'Tayyor' : 'Jarayonda'}
@@ -276,19 +276,19 @@ export const OrderResultPage: React.FC = () => {
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     isCompleted
-                      ? 'bg-[var(--color-success)] text-white'
+                      ? 'bg-[var(--success)] text-white'
                       : 'bg-[var(--color-surface-2)] text-[var(--color-text-2)]'
                   }`}
                 >
                   {isCompleted ? '✓' : '3'}
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs font-bold text-[var(--color-text)]">Akkauntga yetkazish</p>
+                  <p className="text-xs font-bold text-[var(--text)]">Akkauntga yetkazish</p>
                   <p className="text-[11px] text-[var(--color-text-2)]">O'yin hisobini tekshiring</p>
                 </div>
                 <span
                   className={`text-[10px] font-semibold ${
-                    isCompleted ? 'text-[var(--color-success)]' : 'text-[var(--color-text-2)]'
+                    isCompleted ? 'text-[var(--success)]' : 'text-[var(--color-text-2)]'
                   }`}
                 >
                   {isCompleted ? 'Tayyor' : 'Kutilmoqda'}
@@ -299,16 +299,16 @@ export const OrderResultPage: React.FC = () => {
         )}
 
         {/* Order Details Card */}
-        <Card className="p-4 border border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col gap-3">
-          <div className="flex justify-between items-center pb-2.5 border-b border-[var(--color-border)]">
+        <Card className="p-4 border border-[var(--border)] bg-[var(--surface-1)] flex flex-col gap-3">
+          <div className="flex justify-between items-center pb-2.5 border-b border-[var(--border)]">
             <span className="text-xs text-[var(--color-text-2)]">Buyurtma raqami:</span>
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-xs font-bold text-[var(--color-text)]">
+              <span className="font-mono text-xs font-bold text-[var(--text)]">
                 {order.orderNumber}
               </span>
               <button
                 onClick={() => handleCopyOrderNum(order.orderNumber)}
-                className="text-[var(--color-accent)] p-0.5 cursor-pointer"
+                className="text-[var(--accent)] p-0.5 cursor-pointer"
                 aria-label="Nusxalash"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -318,7 +318,7 @@ export const OrderResultPage: React.FC = () => {
 
           <div className="flex justify-between items-center text-xs">
             <span className="text-[var(--color-text-2)]">Mahsulot:</span>
-            <span className="font-bold text-[var(--color-text)]">
+            <span className="font-bold text-[var(--text)]">
               {order.gameTitle} · {order.packageName}
             </span>
           </div>
@@ -326,7 +326,7 @@ export const OrderResultPage: React.FC = () => {
           <div className="flex justify-between items-center text-xs">
             <span className="text-[var(--color-text-2)]">Player ID / Akkaunt:</span>
             <div className="text-right">
-              <span className="font-bold text-[var(--color-text)] tabular-nums">
+              <span className="font-bold text-[var(--text)] tabular-nums">
                 {order.playerId}
               </span>
               {order.playerNickname && (
@@ -337,9 +337,9 @@ export const OrderResultPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex justify-between items-center text-xs pt-2 border-t border-[var(--color-border)]">
+          <div className="flex justify-between items-center text-xs pt-2 border-t border-[var(--border)]">
             <span className="text-[var(--color-text-2)]">To'langan summa:</span>
-            <span className="text-sm font-black text-[var(--color-accent)] tabular-nums">
+            <span className="text-sm font-black text-[var(--accent)] tabular-nums">
               {formatUzSum(order.totalAmount || 0)}
             </span>
           </div>
@@ -350,7 +350,7 @@ export const OrderResultPage: React.FC = () => {
           <Button
             variant="primary"
             size="lg"
-            className="w-full h-[52px] font-bold text-base shadow-md shadow-[var(--color-accent)]/20"
+            className="w-full h-[52px] font-bold text-base shadow-md shadow-[var(--accent)]/20"
             onClick={() => navigate('/history')}
           >
             Buyurtmalar tarixiga o'tish

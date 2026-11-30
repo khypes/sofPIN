@@ -6,7 +6,7 @@ import React from 'react';
  */
 export const SplashLoader: React.FC<{ text?: string }> = ({ text = 'Autentifikatsiya...' }) => (
   <div
-    className="flex flex-col items-center justify-center min-h-screen bg-app text-main"
+    className="flex flex-col items-center justify-center min-h-dvh bg-app text-main"
     role="status"
     aria-live="polite"
   >

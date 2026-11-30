@@ -15,7 +15,6 @@ import BalancePage from './pages/BalancePage';
 import OrdersPage from './pages/OrdersPage';
 import OrderResultPage from './pages/OrderResultPage';
 import ProfilePage from './pages/ProfilePage';
-import { UiShowcasePage } from './pages/UiShowcasePage';
 import { ToastProvider, useToast } from './ui/Toast';
 
 // Admin panel imports
@@ -45,7 +44,6 @@ const AppContent: React.FC = () => {
   return (
     <Routes>
       {/* UI Showcase */}
-      <Route path="/_ui" element={<UiShowcasePage />} />
       <Route
         path="/auth"
         element={
@@ -103,6 +101,17 @@ const App: React.FC = () => {
     try {
       if (WebApp.ready) WebApp.ready();
       if (WebApp.expand) WebApp.expand();
+      // Ekranga to'liq moslash: vertikal swipe bilan yopilishni o'chirish, rang va viewport
+      try {
+        (WebApp as any).disableVerticalSwipes?.();
+        const dark = (localStorage.getItem('fastpin_theme') || WebApp.colorScheme || 'dark') !== 'light';
+        const bg = dark ? '#0C0E1A' : '#F8FAFC';
+        WebApp.setHeaderColor?.(bg as any);
+        WebApp.setBackgroundColor?.(bg as any);
+        (WebApp as any).setBottomBarColor?.(bg);
+      } catch {
+        /* eski Telegram versiyalari */
+      }
 
       // Saqlangan yoki Telegram mavzusiga moslashish (Bug #3 Fix)
       const savedTheme = localStorage.getItem('fastpin_theme') || WebApp.colorScheme || 'dark';
@@ -129,7 +138,7 @@ const App: React.FC = () => {
           <BrowserRouter>
             <Suspense
               fallback={
-                <div className="flex items-center justify-center min-h-screen bg-app text-main">
+                <div className="flex items-center justify-center min-h-dvh bg-app text-main">
                   <div className="w-8 h-8 rounded-pill-app border-2 border-accent border-t-transparent animate-spin" />
                 </div>
               }

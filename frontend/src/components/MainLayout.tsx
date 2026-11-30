@@ -3,9 +3,6 @@ import { useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BottomNav, type TabKey } from '../ui';
 import { tg } from '../lib/telegram';
-import { Snowfall } from './Snowfall';
-import { isNewYearSeason } from '../lib/season';
-import '../newyear.css';
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
@@ -60,7 +57,7 @@ export const MainLayout: React.FC = () => {
     location.pathname.startsWith('/game/') || location.pathname.startsWith('/order/');
 
   return (
-    <div className={`relative min-h-screen bg-app text-main font-sans max-w-md mx-auto ${isDetailPage ? 'pb-0' : 'pb-20'}`}>
+    <div className={`relative min-h-dvh bg-app text-main font-sans max-w-md mx-auto ${isDetailPage ? 'pb-0' : 'pb-20'}`}>
       {/* Silliq, qayta yuklanmasdan o'tuvchi sahifa renderi (Bug #6 Fix) */}
       <motion.main
         key={location.pathname}
@@ -71,8 +68,6 @@ export const MainLayout: React.FC = () => {
       >
         <Outlet />
       </motion.main>
-
-      {isNewYearSeason() && <Snowfall />}
 
       {/* 4 tabli BottomNav faqat asosiy tablarda ko'rinadi */}
       {!isDetailPage && (

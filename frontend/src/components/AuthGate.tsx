@@ -27,7 +27,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-app text-main font-sans flex flex-col justify-between p-6 max-w-md mx-auto">
+    <div className="min-h-dvh bg-app text-main font-sans flex flex-col justify-between p-6 max-w-md mx-auto">
       {/* Top Brand Logo */}
       <div className="flex flex-col items-center text-center pt-8">
         <div className="w-20 h-20 rounded-md-app bg-gradient-to-tr from-accent to-blue-500 flex items-center justify-center shadow-lg shadow-accent/20 mb-5">

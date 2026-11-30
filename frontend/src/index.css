@@ -102,6 +102,12 @@ div[style*="z-index: 2147483647"] {
     user-select: none;
     -webkit-user-select: none;
     overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body, #root {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   /* Raqamlar har doim tabular-nums */
