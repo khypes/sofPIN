@@ -82,11 +82,12 @@ export class BotService implements OnModuleInit {
         const name = msg.from?.first_name || 'Foydalanuvchi';
 
         const text =
-          `<b>Xush kelibsiz, ${this.escapeHtml(name)}!</b>\n\n` +
-          `<blockquote>O'yin hisobingizni bir necha soniyada to'ldiring — PUBG UC, Mobile Legends, Standoff 2, Brawl Stars, Telegram Stars/Premium va Steam.\n\n` +
-          `<b>Tez • Qulay • Xavfsiz</b>\n` +
-          `Karta orqali to'lov, buyurtma tez bajariladi.</blockquote>\n` +
-          `Boshlash uchun pastdagi tugmani bosing.`;
+          `⚡️ <b>Xush kelibsiz, ${this.escapeHtml(name)}</b>\n\n` +
+          `Bu <b>sofPIN</b> — o'yin valyutalari va raqamli tovarlarni eng tez va xavfsiz xarid qilish platformasi.\n\n` +
+          `⚡️ <b>Qulay va silliq interfeys</b>\n` +
+          `⚡️ <b>Xavfsiz to'lov tizimi</b>\n` +
+          `⚡️ <b>Tezkor avtomatlashtirilgan yetkazish</b>\n\n` +
+          `Pastdagi tugmani bosing va hoziroq boshlang!`;
 
         // style: Telegram tugma ranglari (primary = ko'k, success = yashil); eski mijozlar e'tibor bermaydi
         const keyboard: any = {
@@ -101,7 +102,7 @@ export class BotService implements OnModuleInit {
 
         const base = webAppUrl.replace(/\/+$/, '');
         try {
-          await this.bot?.sendPhoto(chatId, `${base}/bot-banner.jpg`, {
+          await this.bot?.sendPhoto(chatId, `${base}/start-banner.jpg`, {
             caption: text,
             parse_mode: 'HTML',
             reply_markup: keyboard,
@@ -177,28 +178,26 @@ export class BotService implements OnModuleInit {
       // Verify token first before starting polling or setting menu button
       this.bot.getMe()
         .then(() => {
+          // Menu tugmasi matni kod bilan boshqariladi (BotFather'dagi eski matn ustidan yoziladi)
+          const menuText = this.configService.get<string>('BOT_MENU_TEXT') || 'Ochish';
+          (this.bot as any)
+            .setChatMenuButton({
+              menu_button: JSON.stringify({
+                type: 'web_app',
+                text: menuText,
+                web_app: { url: webAppUrl },
+              }),
+            })
+            .catch((err: any) => {
+              this.logger.warn(`Could not set chat menu button: ${err?.message}`);
+            });
+
           if (this.isWebhookMode) {
-            // Webhook rejimi: polling va menu button sozlamasi deploy paytida
-            // bir marta qilinadi (DEPLOY_VERCEL.md ga qarang).
             this.logger.log('Telegram bot ready (webhook mode)');
             return;
           }
           this.bot!.startPolling();
           this.logger.log('Telegram bot started successfully (polling)');
-
-          try {
-            (this.bot as any).setChatMenuButton({
-              menu_button: JSON.stringify({
-                type: 'web_app',
-                text: 'Xaridni boshlash',
-                web_app: { url: webAppUrl },
-              }),
-            }).catch((err: any) => {
-              this.logger.warn(`Could not set chat menu button: ${err?.message}`);
-            });
-          } catch (err) {
-            this.logger.warn('Could not set chat menu button', err);
-          }
         })
         .catch((err: any) => {
           this.logger.warn(`Bot token invalid or network error (${err?.message}). Running in mock/API mode.`);
