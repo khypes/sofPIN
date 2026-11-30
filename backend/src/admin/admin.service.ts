@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
   NotFoundException,
   BadRequestException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BotService } from '../bot/bot.service';
@@ -32,13 +33,20 @@ import {
 } from '../orders/catalog';
 
 @Injectable()
-export class AdminService {
+export class AdminService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private settings: SettingsService,
     private bot: BotService,
   ) {}
+
+  onModuleInit() {
+    this.bot.topUpHandler = {
+      approve: (id, adminId) => this.approveTopUp(id, adminId),
+      reject: (id, adminId, reason) => this.rejectTopUp(id, adminId, reason),
+    };
+  }
 
   /** Parol bilan kirish yoqilganmi (standart: o'chiq). */
   isPasswordLoginEnabled(): boolean {

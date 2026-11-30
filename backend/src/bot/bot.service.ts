@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { getAdminTelegramIds, isAdminTelegramId } from '../admin/admin-ids';
 import TelegramBot from 'node-telegram-bot-api';
@@ -21,6 +20,12 @@ export class BotService implements OnModuleInit {
   }
 
   /** Telegram webhook'dan kelgan update'ni qayta ishlaydi va handlerlar tugashini kutadi */
+  /** AdminService ro'yxatdan o'tkazadi (aylanma import bo'lmasligi uchun) */
+  topUpHandler: {
+    approve: (id: string, adminId: string) => Promise<unknown>;
+    reject: (id: string, adminId: string, reason?: string) => Promise<unknown>;
+  } | null = null;
+
   private escapeHtml(v: string): string {
     return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -34,7 +39,6 @@ export class BotService implements OnModuleInit {
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
-    private moduleRef: ModuleRef,
   ) {}
 
   onModuleInit() {
@@ -124,11 +128,11 @@ export class BotService implements OnModuleInit {
             return;
           }
           try {
-            const { AdminService } = await import('../admin/admin.service');
-            const admin = this.moduleRef.get(AdminService, { strict: false });
+            const h = this.topUpHandler;
+            if (!h) throw new Error('Tizim tayyor emas, admin paneldan bajaring');
             const adminId = `tg:${query.from.id}`;
-            if (mTp[1] === 'ok') await admin.approveTopUp(mTp[2], adminId);
-            else await admin.rejectTopUp(mTp[2], adminId, "To'lov topilmadi yoki chek noto'g'ri");
+            if (mTp[1] === 'ok') await h.approve(mTp[2], adminId);
+            else await h.reject(mTp[2], adminId, "To'lov topilmadi yoki chek noto'g'ri");
             await this.bot?.answerCallbackQuery(query.id, {
               text: mTp[1] === 'ok' ? 'Tasdiqlandi' : 'Rad etildi',
             });
