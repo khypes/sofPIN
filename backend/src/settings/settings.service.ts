@@ -21,7 +21,22 @@ export class SettingsService implements OnModuleInit {
 
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * AppSetting jadvali bo'lmasa o'zi yaratadi (prisma db push qilish shart emas).
+   * Qat'iy yozilgan DDL, tashqi kirish yo'q; IF NOT EXISTS tufayli xavfsiz va takrorlansa zarar qilmaydi.
+   */
+  private async ensureTable() {
+    try {
+      await this.prisma.$executeRawUnsafe(
+        'CREATE TABLE IF NOT EXISTS "AppSetting" ("key" TEXT NOT NULL, "value" JSONB NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL, CONSTRAINT "AppSetting_pkey" PRIMARY KEY ("key"))',
+      );
+    } catch (e: any) {
+      this.log.warn(`AppSetting jadvalini yaratib bo'lmadi: ${e?.message || e}`);
+    }
+  }
+
   async onModuleInit() {
+    await this.ensureTable();
     // Katalog o'zgarishlari endi bazada saqlanadi
     bindCatalogStore({
       load: async () => {

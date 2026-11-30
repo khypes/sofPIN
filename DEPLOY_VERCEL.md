@@ -64,9 +64,9 @@ curl "https://api.telegram.org/bot$TOKEN/getWebhookInfo"   # url chiqishi, last_
 ```
 Bot `/start` xabaridagi "Xaridni boshlash" tugmasi `FRONTEND_URL` ga ochiladi.
 
-## 4.1 Admin sozlamalari bazada saqlanadi (MUHIM: `prisma db push`)
+## 4.1 Admin sozlamalari bazada saqlanadi
 Katalog o'zgarishlari, yuklangan rasmlar va to'lov kartasi endi bazadagi `AppSetting` jadvalida saqlanadi
-(Vercel/Railway'da fayl tizimi doimiy emas). Yangi kod deploy bo'lgach **bir marta** jadvalni yarating:
+(Vercel/Railway'da fayl tizimi doimiy emas). Jadval backend birinchi ishga tushganda **o'zi yaratiladi**. Qo'lda yaratish ixtiyoriy:
 ```bash
 DATABASE_URL="postgresql://..." npx prisma db push      # repo ildizidan
 ```
