@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Receipt, X } from 'lucide-react';
 import {
   Btn,
   Card,
@@ -7,6 +7,7 @@ import {
   EmptyState,
   ListSkeleton,
   PageHeader,
+  Sheet,
   Pager,
   Segmented,
   StatusChip,
@@ -43,6 +44,45 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
   const [status, setStatus] = useState('PENDING');
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const seq = useRef(0);
+  const [view, setView] = useState<any>(null);
+  const [img, setImg] = useState<string | null>(null);
+  const [imgState, setImgState] = useState<'idle' | 'loading' | 'none'>('idle');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const openView = async (r: any) => {
+    setView(r);
+    setImg(null);
+    setReason('');
+    if (!r.proofImageUrl) {
+      setImgState('none');
+      return;
+    }
+    setImgState('loading');
+    try {
+      const res = await adminApi.get(`/admin/topup-requests/${r.id}/receipt`);
+      setImg(res.data?.dataUrl || null);
+      setImgState(res.data?.dataUrl ? 'idle' : 'none');
+    } catch {
+      setImgState('none');
+    }
+  };
+
+  const decide = async (kind: 'approve' | 'reject') => {
+    if (!view) return;
+    setBusy(true);
+    try {
+      if (kind === 'approve') await adminApi.patch(`/admin/topup-requests/${view.id}/approve`);
+      else await adminApi.patch(`/admin/topup-requests/${view.id}/reject`, { reason: reason.trim() });
+      toast(kind === 'approve' ? "Balans to'ldirildi" : "So'rov rad etildi", kind === 'approve' ? 'success' : 'info');
+      setView(null);
+      load();
+    } catch (e) {
+      toast(errText(e), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     const my = ++seq.current;
@@ -130,6 +170,8 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
                       <span>@{r.user?.username || r.user?.telegramId}</span>
                       <span>{METHOD[r.method] || r.method}</span>
                       <span>{fmtDate(r.createdAt)}</span>
+                      {r.status === 'PENDING' && <span>{r.proofImageUrl ? 'Chek bor' : "Chek yo'q"}</span>}
+                      {r.rejectionReason && <span>Sabab: {r.rejectionReason}</span>}
                     </div>
                     {r.userComment && !/^top_/.test(r.userComment) && (
                       <div className="meta" style={{ fontStyle: 'italic' }}>
@@ -142,6 +184,9 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
                   </div>
                   {r.status === 'PENDING' && (
                     <div className="actions">
+                      <Btn size="sm" onClick={() => openView(r)}>
+                        <Receipt size={15} /> Chek
+                      </Btn>
                       <Btn variant="success" size="sm" onClick={() => act(r, 'approve')}>
                         <Check size={15} /> Tasdiqlash
                       </Btn>
@@ -159,6 +204,45 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
 
       <Pager page={page} totalPages={data.totalPages || 1} onChange={setPage} />
       <ConfirmSheet state={confirm} onClose={() => setConfirm(null)} />
+      <Sheet open={!!view} onClose={() => !busy && setView(null)} title="To'lov cheki">
+        {view && (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: '0.9rem' }}>
+              <b>{fmtMoney(view.amount)}</b> · {view.user?.firstName || "Noma'lum"} (@{view.user?.username || view.user?.telegramId})
+            </div>
+            {imgState === 'loading' && <div className="adm-sub">Chek yuklanmoqda...</div>}
+            {imgState === 'none' && (
+              <div className="adm-sub">Foydalanuvchi hali chek yubormagan. Pul kartaga tushganini o'zingiz tekshiring.</div>
+            )}
+            {img && (
+              <img
+                src={img}
+                alt="Chek"
+                style={{ width: '100%', maxHeight: '55vh', objectFit: 'contain', borderRadius: 12, background: 'var(--surface-2, #0001)' }}
+              />
+            )}
+            {view.status === 'PENDING' && (
+              <>
+                <input
+                  className="adm-input"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Rad etish sababi (ixtiyoriy)"
+                  maxLength={200}
+                />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <Btn variant="danger" loading={busy} onClick={() => decide('reject')}>
+                    Rad etish
+                  </Btn>
+                  <Btn variant="success" loading={busy} onClick={() => decide('approve')}>
+                    Tasdiqlash
+                  </Btn>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 };

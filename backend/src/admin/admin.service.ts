@@ -8,6 +8,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { BotService } from '../bot/bot.service';
 import { SettingsService } from '../settings/settings.service';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
@@ -36,6 +37,7 @@ export class AdminService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private settings: SettingsService,
+    private bot: BotService,
   ) {}
 
   /** Parol bilan kirish yoqilganmi (standart: o'chiq). */
@@ -634,6 +636,13 @@ export class AdminService {
     return { requests, total, page, totalPages: Math.ceil(total / limit) };
   }
 
+  async getTopUpReceipt(topUpId: string) {
+    if (!/^[A-Za-z0-9_-]{8,40}$/.test(topUpId)) throw new NotFoundException('Chek topilmadi');
+    const r = await this.settings.getReceipt(topUpId);
+    if (!r) throw new NotFoundException('Chek topilmadi');
+    return { dataUrl: `data:${r.mime};base64,${r.b64}` };
+  }
+
   async approveTopUp(topUpId: string, adminId: string) {
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.topUpRequest.findUnique({
@@ -663,21 +672,43 @@ export class AdminService {
           balanceAfter: user.balance,
         },
       });
+      return { ok: true, telegramId: undefined as string | undefined, _uid: request.userId, _amount: Number(request.amount) };
+    }).then(async (r) => {
+      const u = await this.prisma.user.findUnique({ where: { id: r._uid } });
+      if (u?.telegramId) {
+        await this.bot.notifyUser(
+          String(u.telegramId),
+          `<b>Balans to'ldirildi</b>\n+${r._amount.toLocaleString('ru-RU')} so'm hisobingizga qo'shildi.`,
+        );
+      }
       return { ok: true };
     });
   }
 
-  async rejectTopUp(topUpId: string, adminId: string) {
+  async rejectTopUp(topUpId: string, adminId: string, reason?: string) {
     const claimed = await this.prisma.topUpRequest.updateMany({
       where: { id: topUpId, status: TopUpStatus.PENDING },
       data: {
         status: TopUpStatus.REJECTED,
         reviewedByAdminId: adminId,
         reviewedAt: new Date(),
+        rejectionReason: String(reason || '').trim().slice(0, 200) || null,
       },
     });
     if (claimed.count !== 1)
       throw new BadRequestException('So\'rov allaqachon ko\'rib chiqilgan yoki topilmadi');
+    const req = await this.prisma.topUpRequest.findUnique({
+      where: { id: topUpId },
+      include: { user: true },
+    });
+    if (req?.user?.telegramId) {
+      await this.bot.notifyUser(
+        String(req.user.telegramId),
+        `<b>To'lov rad etildi</b>\nSumma: ${Number(req.amount).toLocaleString('ru-RU')} so'm\n` +
+          (req.rejectionReason ? `Sabab: ${req.rejectionReason}\n` : '') +
+          `Muammo bo'lsa, qo'llab-quvvatlashga yozing.`,
+      );
+    }
     return { ok: true };
   }
 

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { BotService } from '../bot/bot.service';
 import { Prisma, PaymentProvider } from '@prisma/client';
 
 export type PaymentMethod = 'UZCARD_HUMO' | 'PAYME' | 'CLICK' | 'UZQR';
@@ -26,6 +27,7 @@ export class WalletService {
   constructor(
     private prisma: PrismaService,
     private settings: SettingsService,
+    private bot: BotService,
   ) {}
 
   // Get user balance and recent transactions
@@ -213,7 +215,51 @@ export class WalletService {
       amount: Number(session.amount),
       method: session.method,
       createdAt: session.createdAt,
+      hasReceipt: !!session.proofImageUrl,
+      rejectionReason: session.rejectionReason || null,
     };
+  }
+
+  /** To'lov chekini (skrinshot) qabul qiladi, shaxsiy saqlaydi va adminlarga yuboradi. */
+  async uploadReceipt(userId: string, sessionId: string, image: string) {
+    const session = await this.prisma.topUpRequest.findFirst({
+      where: { id: sessionId, userId },
+      include: { user: true },
+    });
+    if (!session) throw new BadRequestException("To'lov sessiyasi topilmadi");
+    if (session.status !== 'PENDING')
+      throw new BadRequestException("Bu so'rov allaqachon ko'rib chiqilgan");
+    if (session.proofImageUrl)
+      throw new BadRequestException('Chek allaqachon yuborilgan. Admin tekshirmoqda');
+
+    const img = await this.settings.saveReceipt(session.id, image);
+
+    // Faqat bir marta: parallel so'rovlarda ikkinchisi count=0 oladi
+    const claimed = await this.prisma.topUpRequest.updateMany({
+      where: { id: session.id, userId, status: 'PENDING', proofImageUrl: null },
+      data: { proofImageUrl: 'receipt' },
+    });
+    if (claimed.count !== 1)
+      throw new BadRequestException('Chek allaqachon yuborilgan');
+
+    try {
+      const sent = await this.bot.sendTopUpRequestToAdmin(
+        session.id,
+        session.user,
+        Number(session.amount),
+        String(session.method),
+        img.buf,
+      );
+      if (sent) {
+        await this.prisma.topUpRequest.update({
+          where: { id: session.id },
+          data: { adminMessageId: sent.messageId, receiptFileId: sent.fileId },
+        });
+      }
+    } catch {
+      // Telegram xatosi chekni yo'qotmaydi: admin paneldan ko'rinadi
+    }
+    return { ok: true, status: 'PENDING', hasReceipt: true };
   }
 
   // DEV/TEST ONLY: Confirm topup simulation (like an instant payment webhook)

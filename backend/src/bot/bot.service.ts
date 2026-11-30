@@ -1,6 +1,8 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
+import { getAdminTelegramIds, isAdminTelegramId } from '../admin/admin-ids';
 import TelegramBot from 'node-telegram-bot-api';
 
 @Injectable()
@@ -19,6 +21,10 @@ export class BotService implements OnModuleInit {
   }
 
   /** Telegram webhook'dan kelgan update'ni qayta ishlaydi va handlerlar tugashini kutadi */
+  private escapeHtml(v: string): string {
+    return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   async handleUpdate(update: any): Promise<void> {
     if (!this.bot) return;
     this.bot.processUpdate(update);
@@ -28,6 +34,7 @@ export class BotService implements OnModuleInit {
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
+    private moduleRef: ModuleRef,
   ) {}
 
   onModuleInit() {
@@ -71,49 +78,85 @@ export class BotService implements OnModuleInit {
         const name = msg.from?.first_name || 'Foydalanuvchi';
 
         const text =
-          `⚡️ <b>Xush kelibsiz, ${name}</b>\n\n` +
-          `Bu <b>sofPIN</b> — o'yin valyutalari va raqamli tovarlarni eng tez va xavfsiz xarid qilish platformasi.\n\n` +
-          `⚡️ <b>Qulay va silliq interfeys</b>\n` +
-          `⚡️ <b>Xavfsiz to'lov tizimi</b>\n` +
-          `⚡️ <b>Tezkor avtomatlashtirilgan yetkazish</b>\n\n` +
-          `Pastdagi tugmani bosing va hoziroq boshlang 👇`;
+          `<b>Xush kelibsiz, ${this.escapeHtml(name)}!</b>\n\n` +
+          `<b>sofPIN</b> — o'yin valyutalari va raqamli tovarlarni tez va xavfsiz xarid qilish platformasi.\n\n` +
+          `• PUBG Mobile UC, Mobile Legends, Standoff 2, Brawl Stars\n` +
+          `• Telegram Stars va Premium\n` +
+          `• Steam, Clash Royale, CS2\n\n` +
+          `Boshlash uchun pastdagi tugmani bosing.`;
 
         const keyboard = {
           inline_keyboard: [
+            [{ text: 'Xaridni boshlash', web_app: { url: webAppUrl } }],
             [
-              {
-                text: '🛍 Xaridni boshlash',
-                web_app: { url: webAppUrl },
-              },
+              { text: 'Yangiliklar', url: 'https://t.me/sofpin_news' },
+              { text: 'Sharhlar', url: 'https://t.me/sofpin_reviews' },
             ],
-            [
-              { text: '📢 Yangiliklar ↗', url: 'https://t.me/sofpin_news' },
-              { text: '💬 Sharhlar ↗', url: 'https://t.me/sofpin_reviews' },
-            ],
-            [
-              { text: '🎧 Qo\'llab-quvvatlash ↗', url: 'https://t.me/sofpin_support' },
-            ],
+            [{ text: "Qo'llab-quvvatlash", url: 'https://t.me/sofpin_support' }],
           ],
         };
 
-        await this.bot?.sendMessage(chatId, text, {
-          parse_mode: 'HTML',
-          reply_markup: keyboard,
-        });
+        const base = webAppUrl.replace(/\/+$/, '');
+        try {
+          await this.bot?.sendPhoto(chatId, `${base}/bot-banner.jpg`, {
+            caption: text,
+            parse_mode: 'HTML',
+            reply_markup: keyboard,
+          });
+        } catch (e: any) {
+          this.logger.warn(`/start banner yuborilmadi, matnga o'tildi: ${e?.message || e}`);
+          await this.bot?.sendMessage(chatId, text, {
+            parse_mode: 'HTML',
+            reply_markup: keyboard,
+          });
+        }
       });
 
       this.bot.on('callback_query', async (query) => {
         const chatId = query.message?.chat.id;
         if (!chatId) return;
 
+        // Admin: chekni to'g'ridan-to'g'ri Telegramdan tasdiqlash / rad etish
+        const mTp = /^tp_(ok|no):([A-Za-z0-9_-]{8,40})$/.exec(query.data || '');
+        if (mTp) {
+          if (!isAdminTelegramId(query.from?.id)) {
+            await this.bot?.answerCallbackQuery(query.id, { text: 'Ruxsat yo\'q', show_alert: true });
+            return;
+          }
+          try {
+            const { AdminService } = await import('../admin/admin.service');
+            const admin = this.moduleRef.get(AdminService, { strict: false });
+            const adminId = `tg:${query.from.id}`;
+            if (mTp[1] === 'ok') await admin.approveTopUp(mTp[2], adminId);
+            else await admin.rejectTopUp(mTp[2], adminId, "To'lov topilmadi yoki chek noto'g'ri");
+            await this.bot?.answerCallbackQuery(query.id, {
+              text: mTp[1] === 'ok' ? 'Tasdiqlandi' : 'Rad etildi',
+            });
+            const mark = mTp[1] === 'ok' ? 'TASDIQLANDI' : 'RAD ETILDI';
+            const old = (query.message as any)?.caption || '';
+            await this.bot?.editMessageCaption(`${old}\n\n<b>${mark}</b> (${query.from.first_name || query.from.id})`, {
+              chat_id: chatId,
+              message_id: query.message!.message_id,
+              parse_mode: 'HTML',
+              reply_markup: { inline_keyboard: [] },
+            });
+          } catch (e: any) {
+            await this.bot?.answerCallbackQuery(query.id, {
+              text: String(e?.message || 'Xatolik').slice(0, 150),
+              show_alert: true,
+            });
+          }
+          return;
+        }
+
         if (query.data === 'change_lang') {
           await this.bot?.sendMessage(chatId, 'Iltimos, muloqot tilini tanlang:\nВыберите язык:', {
             reply_markup: {
               inline_keyboard: [
                 [
-                  { text: '🇺🇿 O\'zbekcha', callback_data: 'lang_uz' },
-                  { text: '🇷🇺 Русский', callback_data: 'lang_ru' },
-                  { text: '🇬🇧 English', callback_data: 'lang_en' },
+                  { text: 'O\'zbekcha', callback_data: 'lang_uz' },
+                  { text: 'Русский', callback_data: 'lang_ru' },
+                  { text: 'English', callback_data: 'lang_en' },
                 ],
               ],
             },
@@ -181,35 +224,50 @@ export class BotService implements OnModuleInit {
     method: string,
     fileBuffer: Buffer,
   ) {
-    const adminChatId = this.configService.get<string>('ADMIN_CHAT_ID');
-    if (!this.bot || !adminChatId) return null;
+    const adminIds = getAdminTelegramIds();
+    if (!this.bot || adminIds.length === 0) return null;
 
-    const formattedAmount = Number(amount).toLocaleString('uz-UZ');
-    const time = new Date().toLocaleString('uz-UZ', {
-      timeZone: 'Asia/Tashkent',
-    });
+    const formattedAmount = Number(amount).toLocaleString('ru-RU');
+    const time = new Date().toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent' });
+    const who = user.username ? '@' + this.escapeHtml(user.username) : this.escapeHtml(user.firstName || "Noma'lum");
 
     const caption =
-      `<b>🆕 Yangi hisob to'ldirish so'rovi</b>\n` +
-      `<b>👤 Foydalanuvchi:</b> ${user.username ? '@' + user.username : "Noma'lum"} (ID: ${user.telegramId})\n` +
-      `<b>💰 Summa:</b> ${formattedAmount} UZS\n` +
-      `<b>💳 Usul:</b> ${method}\n` +
-      `<b>🕐 Vaqt:</b> ${time}\n\n` +
-      `<b>⚙️ Admin paneldan ko'rib chiqing:</b> /admin`;
+      `<b>Yangi to'lov cheki</b>\n` +
+      `Foydalanuvchi: ${who} (ID: ${user.telegramId})\n` +
+      `Summa: <b>${formattedAmount} so'm</b>\n` +
+      `Usul: ${this.escapeHtml(method)}\n` +
+      `Vaqt: ${time}\n\n` +
+      `Chekni va summani tekshirib, qaror qiling.`;
 
-    try {
-      const msg = await this.bot.sendPhoto(
-        adminChatId,
-        fileBuffer,
-        { caption, parse_mode: 'HTML' },
-        { filename: 'receipt.jpg', contentType: 'image/jpeg' },
-      );
-      const fileId = msg.photo ? msg.photo[msg.photo.length - 1].file_id : null;
-      return { messageId: msg.message_id, fileId };
-    } catch (error) {
-      this.logger.error('Failed to send receipt to admin', error);
-      return null;
+    const reply_markup = {
+      inline_keyboard: [
+        [
+          { text: 'Tasdiqlash', callback_data: `tp_ok:${requestId}` },
+          { text: 'Rad etish', callback_data: `tp_no:${requestId}` },
+        ],
+      ],
+    };
+
+    let first: { messageId: number; fileId: string | null } | null = null;
+    for (const id of adminIds) {
+      try {
+        const msg = await this.bot.sendPhoto(
+          id,
+          fileBuffer,
+          { caption, parse_mode: 'HTML', reply_markup },
+          { filename: 'receipt.jpg', contentType: 'image/jpeg' },
+        );
+        if (!first) {
+          first = {
+            messageId: msg.message_id,
+            fileId: msg.photo ? msg.photo[msg.photo.length - 1].file_id : null,
+          };
+        }
+      } catch (error) {
+        this.logger.error(`Chek adminga (${id}) yuborilmadi`, error as any);
+      }
     }
+    return first;
   }
 
   async notifyUser(telegramId: string, message: string) {

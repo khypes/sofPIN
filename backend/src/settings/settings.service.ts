@@ -132,4 +132,36 @@ export class SettingsService implements OnModuleInit {
     if (!v?.b64) return null;
     return { mime: v.mime, data: Buffer.from(v.b64, 'base64') };
   }
+
+  // ───── Cheklar (faqat admin ko'radi; ochiq /api/media orqali EMAS) ─────
+  private parseImage(dataUrl: string, maxBytes: number) {
+    const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+    if (!m) throw new BadRequestException('Faqat PNG, JPG yoki WEBP rasm yuboring');
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length < 1024) throw new BadRequestException('Rasm juda kichik yoki buzilgan');
+    if (buf.length > maxBytes) throw new BadRequestException(`Rasm hajmi ${Math.round(maxBytes / 1024)} KB dan oshmasin`);
+    const head = buf.subarray(0, 12);
+    const ok =
+      (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) ||
+      (head[0] === 0xff && head[1] === 0xd8) ||
+      (head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP');
+    if (!ok) throw new BadRequestException("Rasm fayli buzilgan yoki noto'g'ri");
+    return { mime: m[1], b64: m[2], buf };
+  }
+
+  async saveReceipt(topUpId: string, dataUrl: string) {
+    const img = this.parseImage(dataUrl, 600 * 1024);
+    await this.prisma.appSetting.upsert({
+      where: { key: `receipt:${topUpId}` },
+      create: { key: `receipt:${topUpId}`, value: { mime: img.mime, b64: img.b64 } },
+      update: { value: { mime: img.mime, b64: img.b64 } },
+    });
+    return img;
+  }
+
+  async getReceipt(topUpId: string): Promise<{ mime: string; b64: string } | null> {
+    const row = await this.prisma.appSetting.findUnique({ where: { key: `receipt:${topUpId}` } });
+    const v: any = row?.value;
+    return v?.b64 ? { mime: v.mime, b64: v.b64 } : null;
+  }
 }

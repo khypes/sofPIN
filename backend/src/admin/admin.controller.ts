@@ -301,6 +301,12 @@ export class AdminController {
   }
 
   @UseGuards(AdminJwtGuard)
+  @Get('topup-requests/:id/receipt')
+  async topupReceipt(@Param('id') id: string) {
+    return this.adminService.getTopUpReceipt(id);
+  }
+
+  @UseGuards(AdminJwtGuard)
   @Patch('topup-requests/:id/approve')
   async approveTopup(@Param('id') id: string, @Request() req) {
     return this.adminService.approveTopUp(id, String(req.user.sub));
@@ -308,8 +314,8 @@ export class AdminController {
 
   @UseGuards(AdminJwtGuard)
   @Patch('topup-requests/:id/reject')
-  async rejectTopup(@Param('id') id: string, @Request() req) {
-    return this.adminService.rejectTopUp(id, String(req.user.sub));
+  async rejectTopup(@Param('id') id: string, @Request() req, @Body() body: { reason?: string }) {
+    return this.adminService.rejectTopUp(id, String(req.user.sub), body?.reason);
   }
 
   // Verification

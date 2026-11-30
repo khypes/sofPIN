@@ -9,6 +9,8 @@ import {
   Copy,
   CreditCard,
   Headphones,
+  ImagePlus,
+  RefreshCw,
   ShieldCheck,
   Wallet,
   Zap,
@@ -24,7 +26,7 @@ const PENDING_KEY = 'fp_pending_topup';
 const POLL_MS = 4000;
 const POLL_MAX_MS = 20 * 60 * 1000;
 
-type Step = 'form' | 'pay' | 'checking' | 'success' | 'rejected';
+type Step = 'form' | 'pay' | 'receipt' | 'checking' | 'success' | 'rejected';
 
 interface Method {
   id: string;
@@ -57,6 +59,41 @@ const writePending = (v: { id: string; amount: number } | null) => {
   }
 };
 
+/** Chek rasmini siqadi: eng uzun tomon 1400px, JPEG, ~450 KB gacha */
+const compressImage = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error("Faqat rasm yuboring (skrinshot yoki foto)"));
+    if (file.size > 15 * 1024 * 1024) return reject(new Error('Rasm juda katta (15 MB dan oshmasin)'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let maxSide = 1400;
+      let quality = 0.82;
+      for (let i = 0; i < 6; i++) {
+        const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k));
+        c.height = Math.max(1, Math.round(img.height * k));
+        const ctx = c.getContext('2d');
+        if (!ctx) return reject(new Error('Rasmni qayta ishlab bo\'lmadi'));
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', quality);
+        if (out.length * 0.75 <= 450 * 1024) return resolve(out);
+        maxSide = Math.round(maxSide * 0.8);
+        quality = Math.max(0.6, quality - 0.06);
+      }
+      reject(new Error('Rasm hajmini kamaytirib bo\'lmadi'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Rasmni o\'qib bo\'lmadi'));
+    };
+    img.src = url;
+  });
+
 const card = {
   background: 'var(--surface-1)',
   border: '1px solid var(--border)',
@@ -77,6 +114,11 @@ export const BalancePage: React.FC = () => {
   const [copied, setCopied] = useState<'card' | 'amount' | null>(null);
   const [sessionAmount, setSessionAmount] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
+  const sessionIdRef = useRef<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef(0);
@@ -126,6 +168,7 @@ export const BalancePage: React.FC = () => {
         } else if (st === 'REJECTED' || st === 'CANCELLED') {
           stopPolling();
           writePending(null);
+          setRejectReason(res.data?.rejectionReason || '');
           setStep('rejected');
           tg.haptic.notification('error');
         } else if (Date.now() - startedAtRef.current > POLL_MAX_MS) {
@@ -170,12 +213,20 @@ export const BalancePage: React.FC = () => {
           const st = res.data?.status;
           if (st === 'PENDING') {
             setSessionAmount(pending.amount);
-            setStep('checking');
-            startPolling(pending.id);
+            sessionIdRef.current = pending.id;
+            if (res.data?.hasReceipt) {
+              setStep('checking');
+              startPolling(pending.id);
+            } else {
+              setStep('receipt');
+            }
           } else {
             writePending(null);
             if (st === 'APPROVED') setStep('success');
-            else if (st === 'REJECTED') setStep('rejected');
+            else if (st === 'REJECTED') {
+              setRejectReason(res.data?.rejectionReason || '');
+              setStep('rejected');
+            }
           }
         })
         .catch(() => writePending(null));
@@ -220,9 +271,14 @@ export const BalancePage: React.FC = () => {
       const id = res.data?.sessionId as string | undefined;
       if (!id) throw new Error('no-session');
       writePending({ id, amount });
+      sessionIdRef.current = id;
       setSessionAmount(amount);
-      setStep('checking');
-      startPolling(id);
+      if (res.data?.hasReceipt) {
+        setStep('checking');
+        startPolling(id);
+      } else {
+        setStep('receipt');
+      }
     } catch (e: any) {
       // Soxta muvaffaqiyat YO'Q: server rad etsa, foydalanuvchi buni ko'radi
       const msg = e?.response?.data?.message;
@@ -232,10 +288,48 @@ export const BalancePage: React.FC = () => {
     }
   };
 
+  const pickReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      setReceipt(await compressImage(f));
+    } catch (err: any) {
+      toast(err?.message || "Rasmni o'qib bo'lmadi", 'error');
+    }
+  };
+
+  const sendReceipt = async () => {
+    const id = sessionIdRef.current;
+    if (!id || !receipt) return;
+    setReceiptBusy(true);
+    tg.haptic.impact('heavy');
+    try {
+      await api.post(`/wallet/topup/session/${id}/receipt`, { image: receipt });
+      setReceipt(null);
+      setStep('checking');
+      startPolling(id);
+    } catch (e: any) {
+      const msg = e?.response?.data?.message;
+      const text = Array.isArray(msg) ? msg.join(', ') : msg;
+      if (typeof text === 'string' && text.includes('allaqachon yuborilgan')) {
+        setStep('checking');
+        startPolling(id);
+        return;
+      }
+      toast(text || "Chek yuborilmadi. Internetni tekshirib, qayta urinib ko'ring", 'error');
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
+
   const resetForm = () => {
     stopPolling();
     writePending(null);
     idemRef.current = null;
+    sessionIdRef.current = null;
+    setReceipt(null);
+    setRejectReason('');
     setStep('form');
   };
 
@@ -277,7 +371,7 @@ export const BalancePage: React.FC = () => {
 
   const Header = (
     <div className="flex items-center gap-2.5">
-      {step !== 'form' && step !== 'checking' && step !== 'success' && (
+      {step !== 'form' && step !== 'checking' && step !== 'success' && step !== 'receipt' && (
         <button
           type="button"
           onClick={() => (step === 'pay' ? setStep('form') : resetForm())}
@@ -486,8 +580,8 @@ export const BalancePage: React.FC = () => {
         <ol className="mt-4 flex flex-col gap-3">
           {[
             'Yuqoridagi kartaga aynan shu summani o\'tkazing',
-            'O\'tkazma tugagach, pastdagi "To\'lov qildim" tugmasini bosing',
-            'To\'lov tasdiqlanishi bilan balansingiz avtomatik to\'ldiriladi',
+            'O\'tkazma tugagach, "To\'lov qildim" tugmasini bosing',
+            'To\'lov chekini (skrinshot) yuboring — admin tekshirib, balansingizni to\'ldiradi',
           ].map((t, i) => (
             <li key={i} className="flex items-start gap-3 text-[13px] leading-snug" style={{ color: 'var(--text)' }}>
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
@@ -500,7 +594,7 @@ export const BalancePage: React.FC = () => {
 
         <div className="mt-4 flex gap-2 rounded-2xl p-3 text-[12px] leading-relaxed" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Boshqa summa o'tkazsangiz yoki pulni o'tkazmasdan tugmani bossangiz, so'rov rad etiladi.</span>
+          <span>Aynan ko'rsatilgan summani o'tkazing. Boshqa summa yoki soxta chek yuborilsa, so'rov rad etiladi.</span>
         </div>
       </section>
 
@@ -516,6 +610,55 @@ export const BalancePage: React.FC = () => {
     </>
   );
 
+  /* ───────── 2b. Chek yuborish ───────── */
+  const ReceiptStep = (
+    <section className="rounded-3xl p-5" style={card}>
+      <h2 className="text-[17px] font-black" style={{ color: 'var(--text)' }}>
+        To'lov chekini yuboring
+      </h2>
+      <p className="mt-1 text-[12.5px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        <b style={{ color: 'var(--text)' }}>{fmt(sessionAmount)} so'm</b> o'tkazmangizning skrinshoti yoki cheki. Summa, vaqt va karta
+        oxirgi raqamlari ko'rinib tursin.
+      </p>
+      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pickReceipt} />
+      {receipt ? (
+        <div className="mt-4">
+          <img src={receipt} alt="Chek" className="mx-auto max-h-80 rounded-2xl object-contain" style={{ border: '1px solid var(--border)' }} />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-[13px] font-extrabold"
+            style={{ background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--border)' }}
+          >
+            <RefreshCw className="h-4 w-4" /> Boshqa rasm tanlash
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="mt-4 flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl text-[13px] font-bold"
+          style={{ border: '2px dashed var(--border)', color: 'var(--text-secondary)', background: 'var(--surface-2)' }}
+        >
+          <ImagePlus className="h-8 w-8" style={{ color: 'var(--accent)' }} />
+          Chek rasmini tanlang
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={sendReceipt}
+        disabled={!receipt || receiptBusy}
+        className="mt-4 h-14 w-full rounded-2xl text-[15px] font-black transition-transform active:scale-[0.98] disabled:opacity-50"
+        style={{ background: 'var(--success)', color: '#04251a' }}
+      >
+        {receiptBusy ? 'Yuborilmoqda...' : 'Chekni yuborish'}
+      </button>
+      <p className="mt-3 text-center text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+        Chek faqat adminga ko'rinadi. Sahifani yopsangiz ham so'rov saqlanadi.
+      </p>
+    </section>
+  );
+
   /* ───────── 3. Tekshirilmoqda ───────── */
   const CheckingStep = (
     <section className="flex flex-col items-center rounded-3xl p-6 text-center" style={card}>
@@ -529,8 +672,8 @@ export const BalancePage: React.FC = () => {
         To'lov tekshirilmoqda
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-        <b style={{ color: 'var(--text)' }}>{fmt(sessionAmount)} so'm</b> uchun so'rovingiz qabul qilindi. Pul kartaga tushgach, admin tasdiqlaydi
-        va balansingiz to'ldiriladi. Odatda 1–3 daqiqa.
+        <b style={{ color: 'var(--text)' }}>{fmt(sessionAmount)} so'm</b> uchun so'rovingiz qabul qilindi. Admin chekni tekshiradi va
+        balansingiz to'ldiriladi. Odatda 1–5 daqiqa.
       </p>
       {timedOut && (
         <p className="mt-3 rounded-xl p-3 text-[12px]" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
@@ -579,7 +722,7 @@ export const BalancePage: React.FC = () => {
         To'lov tasdiqlanmadi
       </h2>
       <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-        So'rov rad etildi. Pul o'tkazgan bo'lsangiz, qo'llab-quvvatlashga chek bilan yozing.
+        {rejectReason ? <>Sabab: <b style={{ color: 'var(--text)' }}>{rejectReason}</b>. </> : null}Pul o'tkazgan bo'lsangiz, qo'llab-quvvatlashga chek bilan yozing.
       </p>
       <div className="mt-5 flex w-full flex-col gap-2">
         <button type="button" onClick={resetForm} className="h-12 rounded-2xl text-[14px] font-extrabold" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
@@ -598,6 +741,7 @@ export const BalancePage: React.FC = () => {
       {BalanceHero}
       {step === 'form' && FormStep}
       {step === 'pay' && PayStep}
+      {step === 'receipt' && ReceiptStep}
       {step === 'checking' && CheckingStep}
       {step === 'success' && SuccessStep}
       {step === 'rejected' && RejectedStep}

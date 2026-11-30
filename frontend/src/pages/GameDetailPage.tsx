@@ -174,22 +174,22 @@ export const GameDetailPage: React.FC = () => {
       case 'telegram':
         if (selectedTab === 'stars') {
           return [
-            { id: 'tg-50', gameId, type: 'stars', name: '50 Stars', amount: 50, unit: 'Stars', price: 10250, inStock: true },
-            { id: 'tg-75', gameId, type: 'stars', name: '75 Stars', amount: 75, unit: 'Stars', price: 15375, inStock: true },
-            { id: 'tg-100', gameId, type: 'stars', name: '100 Stars', amount: 100, unit: 'Stars', price: 20500, badge: 'popular', inStock: true },
-            { id: 'tg-150', gameId, type: 'stars', name: '150 Stars', amount: 150, unit: 'Stars', price: 30750, inStock: true },
-            { id: 'tg-250', gameId, type: 'stars', name: '250 Stars', amount: 250, unit: 'Stars', price: 51250, inStock: true },
-            { id: 'tg-350', gameId, type: 'stars', name: '350 Stars', amount: 350, unit: 'Stars', price: 71750, inStock: true },
-            { id: 'tg-500', gameId, type: 'stars', name: '500 Stars', amount: 500, unit: 'Stars', price: 102500, badge: 'best_value', inStock: true },
-            { id: 'tg-750', gameId, type: 'stars', name: '750 Stars', amount: 750, unit: 'Stars', price: 153750, inStock: true },
-            { id: 'tg-1000', gameId, type: 'stars', name: '1000 Stars', amount: 1000, unit: 'Stars', price: 205000, inStock: true },
+            { id: 'tg-50', gameId, type: 'stars', name: '50 Stars', amount: 50, unit: 'Stars', price: 10250, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-75', gameId, type: 'stars', name: '75 Stars', amount: 75, unit: 'Stars', price: 15375, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-100', gameId, type: 'stars', name: '100 Stars', amount: 100, unit: 'Stars', price: 20500, badge: 'popular', iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-150', gameId, type: 'stars', name: '150 Stars', amount: 150, unit: 'Stars', price: 30750, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-250', gameId, type: 'stars', name: '250 Stars', amount: 250, unit: 'Stars', price: 51250, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-350', gameId, type: 'stars', name: '350 Stars', amount: 350, unit: 'Stars', price: 71750, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-500', gameId, type: 'stars', name: '500 Stars', amount: 500, unit: 'Stars', price: 102500, badge: 'best_value', iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-750', gameId, type: 'stars', name: '750 Stars', amount: 750, unit: 'Stars', price: 153750, iconImg: '/icons/stars.png', inStock: true },
+            { id: 'tg-1000', gameId, type: 'stars', name: '1000 Stars', amount: 1000, unit: 'Stars', price: 205000, iconImg: '/icons/stars.png', inStock: true },
           ];
         }
         if (selectedTab === 'premium') {
           return [
-            { id: 'tg-prem-3', gameId, type: 'premium', name: 'Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, inStock: true },
-            { id: 'tg-prem-6', gameId, type: 'premium', name: 'Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', inStock: true },
-            { id: 'tg-prem-12', gameId, type: 'premium', name: 'Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', inStock: true },
+            { id: 'tg-prem-3', gameId, type: 'premium', name: 'Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, iconImg: '/icons/premium.png', inStock: true },
+            { id: 'tg-prem-6', gameId, type: 'premium', name: 'Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', iconImg: '/icons/premium.png', inStock: true },
+            { id: 'tg-prem-12', gameId, type: 'premium', name: 'Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', iconImg: '/icons/premium.png', inStock: true },
           ];
         }
         return [

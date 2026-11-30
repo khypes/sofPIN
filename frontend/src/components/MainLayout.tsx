@@ -3,6 +3,9 @@ import { useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BottomNav, type TabKey } from '../ui';
 import { tg } from '../lib/telegram';
+import { Snowfall } from './Snowfall';
+import { isNewYearSeason } from '../lib/season';
+import '../newyear.css';
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
@@ -68,6 +71,8 @@ export const MainLayout: React.FC = () => {
       >
         <Outlet />
       </motion.main>
+
+      {isNewYearSeason() && <Snowfall />}
 
       {/* 4 tabli BottomNav faqat asosiy tablarda ko'rinadi */}
       {!isDetailPage && (

@@ -54,6 +54,16 @@ export class WalletController {
     return this.walletService.getSessionStatus(userId, sessionId);
   }
 
+  @Post('topup/session/:id/receipt')
+  @HttpCode(HttpStatus.OK)
+  async uploadReceipt(
+    @Request() req: any,
+    @Param('id') sessionId: string,
+    @Body() body: { image: string },
+  ) {
+    return this.walletService.uploadReceipt(req.user.id, sessionId, body?.image);
+  }
+
   // DEV ONLY: Confirm topup directly without admin dashboard
   @Post('dev/confirm-topup')
   @HttpCode(HttpStatus.OK)
