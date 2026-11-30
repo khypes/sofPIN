@@ -83,20 +83,19 @@ export class BotService implements OnModuleInit {
 
         const text =
           `<b>Xush kelibsiz, ${this.escapeHtml(name)}!</b>\n\n` +
-          `<b>sofPIN</b> — o'yin valyutalari va raqamli tovarlarni tez va xavfsiz xarid qilish platformasi.\n\n` +
-          `• PUBG Mobile UC, Mobile Legends, Standoff 2, Brawl Stars\n` +
-          `• Telegram Stars va Premium\n` +
-          `• Steam, Clash Royale, CS2\n\n` +
+          `<blockquote>O'yin hisobingizni bir necha soniyada to'ldiring — PUBG UC, Mobile Legends, Standoff 2, Brawl Stars, Telegram Stars/Premium va Steam.\n\n` +
+          `<b>Tez • Qulay • Xavfsiz</b>\n` +
+          `Karta orqali to'lov, buyurtma tez bajariladi.</blockquote>\n` +
           `Boshlash uchun pastdagi tugmani bosing.`;
 
-        const keyboard = {
+        // style: Telegram tugma ranglari (primary = ko'k, success = yashil); eski mijozlar e'tibor bermaydi
+        const keyboard: any = {
           inline_keyboard: [
-            [{ text: 'Xaridni boshlash', web_app: { url: webAppUrl } }],
+            [{ text: 'Xarid qilish', web_app: { url: webAppUrl }, style: 'primary' }],
             [
-              { text: 'Yangiliklar', url: 'https://t.me/sofpin_news' },
-              { text: 'Sharhlar', url: 'https://t.me/sofpin_reviews' },
+              { text: 'Kanalimiz', url: 'https://t.me/sofpin_news', style: 'success' },
+              { text: 'Support', url: 'https://t.me/sofpin_support', style: 'success' },
             ],
-            [{ text: "Qo'llab-quvvatlash", url: 'https://t.me/sofpin_support' }],
           ],
         };
 
