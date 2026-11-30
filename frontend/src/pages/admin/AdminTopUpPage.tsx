@@ -1,3 +1,4 @@
+import { useLive } from '../../lib/useLive';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Receipt, X } from 'lucide-react';
 import {
@@ -84,9 +85,9 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
     }
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const my = ++seq.current;
-    setLoading(true);
+    if (silent !== true) setLoading(true);
     try {
       const params: any = { page, limit: 15 };
       if (status) params.status = status;
@@ -102,6 +103,7 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
   useEffect(() => {
     load();
   }, [load]);
+  useLive(() => load(true), 8000);
 
   const act = (r: any, kind: 'approve' | 'reject') => {
     const who = r.user?.firstName || r.user?.username || 'foydalanuvchi';

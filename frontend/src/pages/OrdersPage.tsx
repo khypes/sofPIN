@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLive } from '../lib/useLive';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -59,9 +60,9 @@ export const OrdersPage: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<OrderItemData | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.get('/orders/history');
       if (Array.isArray(res.data)) {
         setOrders(res.data);
@@ -69,7 +70,7 @@ export const OrdersPage: React.FC = () => {
         setOrders([]);
       }
     } catch {
-      setOrders([]);
+      if (!silent) setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -78,6 +79,8 @@ export const OrdersPage: React.FC = () => {
   useEffect(() => {
     fetchOrders();
   }, []);
+  // Buyurtma holati o'zgarsa (admin bajarsa) ro'yxat o'zi yangilanadi
+  useLive(() => fetchOrders(true), 8000);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {

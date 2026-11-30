@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import WebApp from '@twa-dev/sdk';
+import { useLive } from '../lib/useLive';
 import api from '../api';
 import { readInitData } from '../lib/telegram';
 
@@ -63,6 +64,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Failed to refresh profile', e);
     }
   };
+
+  // Balans va profil har doim dolzarb: admin to'ldirganda ilova o'zi yangilanadi
+  useLive(refreshProfile, 10000, !!user && !isGuest);
 
   useEffect(() => {
     const authenticate = async () => {

@@ -24,6 +24,7 @@ import {
 import { tg } from '../lib/telegram';
 import { formatUzSum } from '../lib/utils';
 import { MOCK_GAMES } from '../data/mockGames';
+import { useLive } from '../lib/useLive';
 import api from '../api';
 import { mediaUrl } from '../lib/apiBase';
 import { useToast } from '../ui/Toast';
@@ -78,7 +79,6 @@ export const GameDetailPage: React.FC = () => {
   const [playerId, setPlayerId] = useState<string>(() => {
     return localStorage.getItem(savedPlayerIdKey) || '';
   });
-  const [idConfirmed, setIdConfirmed] = useState<boolean>(false);
   const isValidating = false;
 
   // Checkout & Guide States
@@ -101,7 +101,7 @@ export const GameDetailPage: React.FC = () => {
 
   // Fetch real balance & dynamic packages catalog
   const [serverCatalog, setServerCatalog] = useState<Record<string, any>>({});
-  useEffect(() => {
+  const refreshLive = () => {
     api.get('/wallet/balance').then((res) => {
       if (res.data?.balance !== undefined) {
         setUserBalance(Number(res.data.balance));
@@ -114,7 +114,10 @@ export const GameDetailPage: React.FC = () => {
     api.get('/games/meta').then((res) => {
       if (res.data?.covers) setCovers(res.data.covers);
     }).catch(() => {});
-  }, []);
+  };
+  useEffect(refreshLive, []);
+  // Admin narx/paketni o'zgartirsa, foydalanuvchi ekranida ham tez yangilanadi
+  useLive(refreshLive, 15000);
 
   // Packages list - All 9 games supported!
   const getPackages = (): PackageItem[] => {
@@ -274,20 +277,15 @@ export const GameDetailPage: React.FC = () => {
   // Player ID Validation
   const cleanId = playerId.trim();
   const idFormatOk = cleanId.length >= 3;
-  useEffect(() => {
-    setIdConfirmed(false);
-  }, [playerId]);
-
   const verificationResult: { valid: boolean; error?: string } | null = !cleanId
     ? null
     : !idFormatOk
     ? { valid: false, error: "ID kamida 3 belgidan iborat bo'lishi kerak" }
-    : idConfirmed
-    ? { valid: true }
-    : null;
+    : { valid: true };
 
+  const idSaved = idFormatOk ? cleanId : '';
   useEffect(() => {
-    if (idConfirmed && cleanId) {
+    if (idSaved) {
       localStorage.setItem(savedPlayerIdKey, cleanId);
       if (!savedAccounts.includes(cleanId)) {
         const nextAccounts = [cleanId, ...savedAccounts.slice(0, 3)];
@@ -295,7 +293,7 @@ export const GameDetailPage: React.FC = () => {
         localStorage.setItem(`accounts_${gameId}`, JSON.stringify(nextAccounts));
       }
     }
-  }, [idConfirmed]);
+  }, [idSaved]);
 
   // Open Checkout BottomSheet
   const handleCheckout = () => {
@@ -369,9 +367,7 @@ export const GameDetailPage: React.FC = () => {
     ? t('game.enterPlayerId')
     : isValidating
     ? t('common.loading')
-    : !verificationResult
-    ? "ID to'g'riligini tasdiqlang"
-    : !verificationResult.valid
+    : !verificationResult?.valid
     ? "Player ID xato"
     : `Davom etish · ${formatUzSum(selectedPackage.price)}`;
 
@@ -723,23 +719,6 @@ export const GameDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* ID tasdig'i */}
-          {idFormatOk && !idConfirmed && (
-            <button
-              type="button"
-              onClick={() => {
-                tg.haptic.impact('light');
-                setIdConfirmed(true);
-              }}
-              className="w-full p-3 rounded-xl border border-line bg-surface-2 flex items-start gap-2.5 text-left cursor-pointer active:scale-[0.99]"
-            >
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-sec mt-0.5" />
-              <span className="text-xs text-sec leading-relaxed">
-                ID <strong className="text-main">{cleanId}</strong> to'g'ri ekanini tasdiqlayman. Noto'g'ri ID kiritilsa, mahsulot boshqa akkauntga tushishi mumkin.
-              </span>
-            </button>
-          )}
-
           {/* Validation Result */}
           {verificationResult && (
             <div className="animate-in fade-in duration-200">
@@ -762,7 +741,7 @@ export const GameDetailPage: React.FC = () => {
       </div>
 
       {/* ─── 7. Sticky Bottom CTA (MainButton) — Bug #1 Fix: prominent z-50 with safe area padding ─── */}
-      <div className="fixed bottom-0 left-0 right-0 p-3.5 pb-[max(14px,env(safe-area-inset-bottom,14px))] bg-surface-1/95 backdrop-blur-xl border-t border-line z-50 select-none shadow-2xl">
+      <div className="fixed bottom-0 left-0 right-0 px-3.5 pt-3 pb-[calc(16px+max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)))] bg-surface-1/95 backdrop-blur-xl border-t border-line z-50 select-none shadow-2xl">
         <div className="max-w-md mx-auto">
           <Button
             fullWidth
@@ -794,6 +773,9 @@ export const GameDetailPage: React.FC = () => {
               <span className="text-sec">Akkaunt:</span>
               <span className="font-extrabold text-main">{cleanId}</span>
             </div>
+            <p className="text-[11px] leading-snug text-warn">
+              ID to'g'riligini tekshiring: noto'g'ri ID kiritilsa, mahsulot boshqa akkauntga tushishi mumkin.
+            </p>
             <div className="flex justify-between text-xs">
               <span className="text-sec">Narxi:</span>
               <span className="font-bold text-main tabular-nums">{formatUzSum(rawPrice)}</span>

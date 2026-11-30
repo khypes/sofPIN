@@ -1,3 +1,4 @@
+import { useLive } from '../../lib/useLive';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, RotateCcw } from 'lucide-react';
 import {
@@ -51,9 +52,9 @@ const AdminOrdersPage: React.FC<Props> = ({ adminApi }) => {
     return () => clearTimeout(t);
   }, [search]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const my = ++seq.current;
-    setLoading(true);
+    if (silent !== true) setLoading(true);
     try {
       const params: any = { page, limit: 15 };
       if (status) params.status = status;
@@ -70,6 +71,7 @@ const AdminOrdersPage: React.FC<Props> = ({ adminApi }) => {
   useEffect(() => {
     load();
   }, [load]);
+  useLive(() => load(true), 10000);
 
   const act = (o: any, kind: 'fulfill' | 'refund') => {
     setConfirm(

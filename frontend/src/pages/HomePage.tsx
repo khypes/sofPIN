@@ -20,6 +20,7 @@ import {
   Button,
 } from '../ui';
 import { useAuth } from '../context/AuthContext';
+import { useLive } from '../lib/useLive';
 import { MOCK_GAMES } from '../data/mockGames';
 import { tg } from '../lib/telegram';
 import api from '../api';
@@ -33,14 +34,17 @@ export const HomePage: React.FC = () => {
   });
 
   // Admin o'zgartirgan muqova rasmlari va o'chirilgan kataloglar
-  useEffect(() => {
+  const loadMeta = () =>
     api
       .get('/games/meta')
       .then((res) => {
         if (res.data) setGameMeta({ covers: res.data.covers || {}, hidden: res.data.hidden || [] });
       })
       .catch(() => {});
+  useEffect(() => {
+    loadMeta();
   }, []);
+  useLive(loadMeta, 20000);
   const navigate = useNavigate();
   const { user } = useAuth();
 
