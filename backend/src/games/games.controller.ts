@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
 import { GamesService } from './games.service';
-import { getDynamicCatalog } from '../orders/catalog';
+import { getDynamicCatalog, getGameMeta, refreshCatalog } from '../orders/catalog';
 
 @Controller('games')
 export class GamesController {
@@ -8,7 +8,15 @@ export class GamesController {
 
   @Get('catalog')
   async getFullCatalog() {
+    await refreshCatalog();
     return getDynamicCatalog();
+  }
+
+  // Admin yuklagan muqova rasmlari va o'chirilgan kataloglar ro'yxati
+  @Get('meta')
+  async getMeta() {
+    await refreshCatalog();
+    return getGameMeta();
   }
 
   @Get(':id')

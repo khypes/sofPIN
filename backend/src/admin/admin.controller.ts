@@ -7,6 +7,7 @@ import {
   Request,
   Get,
   Delete,
+  Put,
   Query,
   UseGuards,
   BadRequestException,
@@ -163,6 +164,51 @@ export class AdminController {
   @Delete('packages/:id')
   async deletePackage(@Param('id') id: string) {
     return this.adminService.deletePackage(id);
+  }
+
+  // Kataloglar (o'yinlar)
+  @UseGuards(AdminJwtGuard)
+  @Get('catalogs')
+  async getCatalogs() {
+    return this.adminService.getCatalogs();
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('catalogs/:gameId/cover')
+  async setCatalogCover(@Param('gameId') gameId: string, @Body('coverUrl') coverUrl: string | null) {
+    return this.adminService.setCatalogCover(gameId, coverUrl || null);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Delete('catalogs/:gameId')
+  async deleteCatalog(@Param('gameId') gameId: string) {
+    return this.adminService.deleteCatalog(gameId);
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Patch('catalogs/:gameId/restore')
+  async restoreCatalog(@Param('gameId') gameId: string) {
+    return this.adminService.restoreCatalog(gameId);
+  }
+
+  // Rasm yuklash (base64 data URL, kamida bir marta siqilgan)
+  @UseGuards(AdminJwtGuard)
+  @Post('media')
+  async uploadMedia(@Body('dataUrl') dataUrl: string) {
+    return this.adminService.uploadImage(dataUrl);
+  }
+
+  // Sozlamalar: to'lov kartasi
+  @UseGuards(AdminJwtGuard)
+  @Get('settings/card')
+  async getCard() {
+    return this.adminService.getCard();
+  }
+
+  @UseGuards(AdminJwtGuard)
+  @Put('settings/card')
+  async setCard(@Body() body: any, @Request() req) {
+    return this.adminService.setCard(body, String(req.user.sub));
   }
 
   // Accounts

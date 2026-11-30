@@ -8,6 +8,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { verifyTelegramInitData } from '../auth/telegram-init-data';
@@ -16,13 +17,16 @@ import { getAdminTelegramIds, isAdminTelegramId } from './admin-ids';
 // Mavjud bo'lmagan foydalanuvchi uchun taqqoslash (timing hujumiga qarshi); hech kimning paroli emas
 const DUMMY_ARGON_HASH =
   '$argon2id$v=19$m=65536,t=3,p=4$c29mcGluZHVtbXlzYWx0$K4iAq8Zk1m2x1xV5mQy0o8yVQ3cV0Y1c9wq2m2y0Q5E';
-import { OrderStatus, TopUpStatus, TransactionType } from '@prisma/client';
+import { OrderStatus, ProductType, TopUpStatus, TransactionType } from '@prisma/client';
 import {
   getDynamicCatalog,
   getCatalogItem,
   updateCatalogItem,
   createCatalogItem,
   deleteCatalogItem,
+  refreshCatalog,
+  getCatalogGames,
+  setGameMeta,
   CatalogItem,
 } from '../orders/catalog';
 
@@ -31,6 +35,7 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private settings: SettingsService,
   ) {}
 
   /** Parol bilan kirish yoqilganmi (standart: o'chiq). */
@@ -142,6 +147,7 @@ export class AdminService {
   }
 
   async getDashboardStats() {
+    await refreshCatalog();
     const TZ_MS = 5 * 60 * 60 * 1000; // Toshkent (UTC+5)
     const dayKey = (d: Date) => new Date(d.getTime() + TZ_MS).toISOString().slice(0, 10);
     const lost: OrderStatus[] = [
@@ -303,6 +309,7 @@ export class AdminService {
   // Paketlar Boshqaruvi (Package Manager)
   // ------------------------------------
   async getAllPackages(gameId?: string) {
+    await refreshCatalog();
     const catalog = getDynamicCatalog();
     const list = Object.entries(catalog).map(([id, item]) => ({
       id,
@@ -314,16 +321,115 @@ export class AdminService {
     return list;
   }
 
-  async updatePackage(id: string, updates: Partial<CatalogItem>) {
-    return updateCatalogItem(id, updates);
+  /** Admin yuborgan paket maydonlarini tekshiradi (faqat ruxsat etilganlar o'tadi) */
+  private sanitizePackage(input: any, creating: boolean): Partial<CatalogItem> {
+    const out: any = {};
+    const b = input || {};
+    if (b.name !== undefined) {
+      const n = String(b.name).trim();
+      if (n.length < 1 || n.length > 80) throw new BadRequestException('Paket nomi 1–80 belgi bo\'lsin');
+      out.name = n;
+    }
+    if (b.price !== undefined) {
+      const pr = Number(b.price);
+      if (!Number.isFinite(pr) || pr < 0 || pr > 1_000_000_000)
+        throw new BadRequestException('Narx noto\'g\'ri');
+      out.price = Math.round(pr);
+    }
+    if (b.inStock !== undefined) out.inStock = Boolean(b.inStock);
+    if (b.imageUrl !== undefined) {
+      const u = b.imageUrl ? String(b.imageUrl).trim() : '';
+      if (u && !/^\/api\/media\/[a-f0-9]{24}$/.test(u) && !/^https:\/\/[^\s]{4,500}$/.test(u))
+        throw new BadRequestException('Rasm manzili noto\'g\'ri (yuklang yoki https:// havola bering)');
+      out.imageUrl = u || undefined;
+    }
+    if (b.badge !== undefined) {
+      if (b.badge && !['popular', 'best_value'].includes(b.badge))
+        throw new BadRequestException('Badge noto\'g\'ri');
+      out.badge = b.badge || undefined;
+    }
+    if (creating) {
+      if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(String(b.gameId || '')))
+        throw new BadRequestException('gameId noto\'g\'ri');
+      out.gameId = String(b.gameId);
+      out.gameTitle = String(b.gameTitle || b.gameId).trim().slice(0, 60);
+      out.productType = Object.values(ProductType).includes(b.productType)
+        ? b.productType
+        : ProductType.UC;
+      if (out.name === undefined || out.price === undefined)
+        throw new BadRequestException('Nom va narx majburiy');
+      if (out.inStock === undefined) out.inStock = true;
+    }
+    return out;
   }
 
-  async createPackage(id: string, data: CatalogItem) {
-    return createCatalogItem(id, data);
+  async updatePackage(id: string, updates: any) {
+    await refreshCatalog(true);
+    if (!getCatalogItem(id)) throw new NotFoundException('Paket topilmadi');
+    return updateCatalogItem(id, this.sanitizePackage(updates, false));
+  }
+
+  async createPackage(id: string, data: any) {
+    if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(String(id || '')))
+      throw new BadRequestException('Paket ID si noto\'g\'ri (kichik lotin harf, raqam, tire)');
+    await refreshCatalog(true);
+    if (getCatalogItem(id)) throw new BadRequestException('Bunday ID li paket allaqachon bor');
+    return createCatalogItem(id, this.sanitizePackage(data, true) as CatalogItem);
   }
 
   async deletePackage(id: string) {
     return deleteCatalogItem(id);
+  }
+
+  // ------------------------------------
+  // Kataloglar (o'yinlar): muqova rasmi, o'chirish, tiklash
+  // ------------------------------------
+  async getCatalogs() {
+    await refreshCatalog();
+    return getCatalogGames();
+  }
+
+  private assertKnownGame(gameId: string) {
+    if (!getCatalogGames().some((g) => g.gameId === gameId))
+      throw new NotFoundException('Katalog topilmadi');
+  }
+
+  async setCatalogCover(gameId: string, coverUrl: string | null) {
+    await refreshCatalog(true);
+    this.assertKnownGame(gameId);
+    if (coverUrl && !/^\/api\/media\/[a-f0-9]{24}$/.test(coverUrl) && !/^https:\/\/[^\s]{4,500}$/.test(coverUrl))
+      throw new BadRequestException('Rasm manzili noto\'g\'ri');
+    await setGameMeta(gameId, { coverUrl: coverUrl || undefined });
+    return { ok: true };
+  }
+
+  async deleteCatalog(gameId: string) {
+    await refreshCatalog(true);
+    this.assertKnownGame(gameId);
+    await setGameMeta(gameId, { deleted: true });
+    return { ok: true };
+  }
+
+  async restoreCatalog(gameId: string) {
+    await refreshCatalog(true);
+    this.assertKnownGame(gameId);
+    await setGameMeta(gameId, { deleted: false });
+    return { ok: true };
+  }
+
+  // ------------------------------------
+  // Sozlamalar: to'lov kartasi
+  // ------------------------------------
+  async getCard() {
+    return (await this.settings.getTopupCard()) || null;
+  }
+
+  async setCard(body: { cardNumber: string; cardHolder: string; bankName?: string }, adminId: string) {
+    return this.settings.setTopupCard(body || ({} as any), adminId);
+  }
+
+  async uploadImage(dataUrl: string) {
+    return this.settings.saveImage(dataUrl);
   }
 
   async updateUserBalance(userId: string, amount: number, adminId: string) {
@@ -389,6 +495,7 @@ export class AdminService {
   }
 
   async getOrders(page = 1, limit = 20, status?: string, search?: string) {
+    await refreshCatalog();
     page = Math.max(1, Number.isFinite(page) ? page : 1);
     limit = Math.min(100, Math.max(1, Number.isFinite(limit) ? limit : 20));
     const skip = (page - 1) * limit;

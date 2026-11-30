@@ -12,6 +12,7 @@ import {
   STARS_UNIT_PRICE,
   getPromoPercent,
   getCatalogItem,
+  refreshCatalog,
 } from './catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -413,6 +414,7 @@ export class OrdersService {
       packageName = item.name;
       storedProductId = `tg-stars-custom:${qty}`;
     } else {
+      await refreshCatalog();
       item = getCatalogItem(dto.packageId);
       if (!item) throw new BadRequestException('Paket topilmadi');
       if (!item.inStock || item.price <= 0) {
@@ -542,7 +544,7 @@ export class OrdersService {
         packageName: `${productId.split(':')[1]} Stars`,
       };
     }
-    const c = CATALOG[productId];
+    const c = getCatalogItem(productId) || CATALOG[productId];
     return c
       ? { gameTitle: c.gameTitle, packageName: c.name }
       : { gameTitle: 'Buyurtma', packageName: productId };

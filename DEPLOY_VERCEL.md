@@ -64,6 +64,15 @@ curl "https://api.telegram.org/bot$TOKEN/getWebhookInfo"   # url chiqishi, last_
 ```
 Bot `/start` xabaridagi "Xaridni boshlash" tugmasi `FRONTEND_URL` ga ochiladi.
 
+## 4.1 Admin sozlamalari bazada saqlanadi (MUHIM: `prisma db push`)
+Katalog o'zgarishlari, yuklangan rasmlar va to'lov kartasi endi bazadagi `AppSetting` jadvalida saqlanadi
+(Vercel/Railway'da fayl tizimi doimiy emas). Yangi kod deploy bo'lgach **bir marta** jadvalni yarating:
+```bash
+DATABASE_URL="postgresql://..." npx prisma db push      # repo ildizidan
+```
+Shundan so'ng admin panelda **Sozlamalar → Karta** orqali kartani o'zgartirasiz. `TOPUP_CARD_NUMBER/HOLDER`
+env faqat zaxira (admin hali karta kiritmagan bo'lsa).
+
 ## 5. Admin kirishi (Telegram orqali)
 Backend env'ga o'z Telegram ID ingizni qo'ying (`@userinfobot` dan oling) va redeploy qiling:
 ```

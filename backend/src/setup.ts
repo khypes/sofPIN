@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import { json } from 'express';
 
 /** main.ts (lokal/server) va serverless.ts (Vercel) uchun umumiy sozlamalar */
 export function configureApp(app: INestApplication) {
@@ -10,6 +11,8 @@ export function configureApp(app: INestApplication) {
     .map((s) => s.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
+  // Admin rasm yuklashi (base64) uchun standart 100 KB yetmaydi
+  app.use(json({ limit: '1mb' }));
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({
     // Productionda FRONTEND_URL berilmasa hech qaysi origin ruxsat etilmaydi

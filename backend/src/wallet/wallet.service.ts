@@ -1,10 +1,10 @@
 import {
   Injectable,
   BadRequestException,
-  ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
 import { Prisma, PaymentProvider } from '@prisma/client';
 
 export type PaymentMethod = 'UZCARD_HUMO' | 'PAYME' | 'CLICK' | 'UZQR';
@@ -23,7 +23,10 @@ export interface PaymentMethodInfo {
 
 @Injectable()
 export class WalletService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private settings: SettingsService,
+  ) {}
 
   // Get user balance and recent transactions
   async getBalance(userId: string) {
@@ -87,7 +90,8 @@ export class WalletService {
   }
 
   // Get available payment methods (with fee/time transparency)
-  getPaymentMethods(): PaymentMethodInfo[] {
+  async getPaymentMethods(): Promise<PaymentMethodInfo[]> {
+    const card = await this.settings.getTopupCard();
     return [
       {
         id: 'UZCARD_HUMO',
@@ -96,10 +100,10 @@ export class WalletService {
         fee: "0% komissiya",
         time: "1–3 daqiqa",
         recommended: true,
-        // Rekvizitlar faqat muhit o'zgaruvchilaridan olinadi (kodda yozilmaydi)
-        enabled: !!process.env.TOPUP_CARD_NUMBER,
-        cardNumber: process.env.TOPUP_CARD_NUMBER || undefined,
-        cardHolder: process.env.TOPUP_CARD_HOLDER || undefined,
+        // Rekvizitlar admin panelidan (bazada) olinadi; bo'lmasa .env (TOPUP_CARD_*)
+        enabled: !!card?.cardNumber,
+        cardNumber: card?.cardNumber || undefined,
+        cardHolder: card?.cardHolder || undefined,
       },
       {
         id: 'PAYME',
@@ -145,7 +149,7 @@ export class WalletService {
       throw new BadRequestException("Maksimal to'lov miqdori 10 000 000 so'm");
     }
 
-    const methodInfo = this.getPaymentMethods().find((m) => m.id === method);
+    const methodInfo = (await this.getPaymentMethods()).find((m) => m.id === method);
     if (!methodInfo || !methodInfo.enabled) {
       throw new BadRequestException("Bu to'lov usuli hozircha mavjud emas");
     }

@@ -131,7 +131,7 @@ const AdminTopUpPage: React.FC<Props> = ({ adminApi }) => {
                       <span>{METHOD[r.method] || r.method}</span>
                       <span>{fmtDate(r.createdAt)}</span>
                     </div>
-                    {r.userComment && (
+                    {r.userComment && !/^top_/.test(r.userComment) && (
                       <div className="meta" style={{ fontStyle: 'italic' }}>
                         “{r.userComment}”
                       </div>

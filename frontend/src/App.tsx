@@ -8,6 +8,7 @@ import './index.css';
 
 import { MainLayout } from './components/MainLayout';
 import { AuthGate } from './components/AuthGate';
+import { SplashLoader } from './components/SplashLoader';
 import HomePage from './pages/HomePage';
 import GameDetailPage from './pages/GameDetailPage';
 import BalancePage from './pages/BalancePage';
@@ -26,6 +27,8 @@ import AdminTopUpPage from './pages/admin/AdminTopUpPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminAccountsPage from './pages/admin/AdminAccountsPage';
 import AdminPackagesPage from './pages/admin/AdminPackagesPage';
+import AdminCatalogPage from './pages/admin/AdminCatalogPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 import adminApi from './adminApi';
 
 const queryClient = new QueryClient();
@@ -36,11 +39,7 @@ const AppContent: React.FC = () => {
   const { success, error } = useToast();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-app text-main">
-        <div className="w-8 h-8 rounded-pill-app border-2 border-accent border-t-transparent animate-spin" />
-      </div>
-    );
+    return <SplashLoader />;
   }
 
   return (
@@ -76,6 +75,8 @@ const AppContent: React.FC = () => {
         <Route path="topups" element={<AdminTopUpPage adminApi={adminApi} />} />
         <Route path="packages" element={<AdminPackagesPage adminApi={adminApi} />} />
         <Route path="users" element={<AdminUsersPage adminApi={adminApi} />} />
+        <Route path="catalogs" element={<AdminCatalogPage adminApi={adminApi} />} />
+        <Route path="settings" element={<AdminSettingsPage adminApi={adminApi} />} />
         <Route path="accounts" element={<AdminAccountsPage adminApi={adminApi} />} />
       </Route>
 

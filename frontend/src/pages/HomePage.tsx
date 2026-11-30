@@ -22,9 +22,25 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { MOCK_GAMES, MOCK_BANNERS } from '../data/mockGames';
 import { tg } from '../lib/telegram';
+import api from '../api';
+import { mediaUrl } from '../lib/apiBase';
 
 export const HomePage: React.FC = () => {
   const { t } = useTranslation();
+  const [gameMeta, setGameMeta] = useState<{ covers: Record<string, string>; hidden: string[] }>({
+    covers: {},
+    hidden: [],
+  });
+
+  // Admin o'zgartirgan muqova rasmlari va o'chirilgan kataloglar
+  useEffect(() => {
+    api
+      .get('/games/meta')
+      .then((res) => {
+        if (res.data) setGameMeta({ covers: res.data.covers || {}, hidden: res.data.hidden || [] });
+      })
+      .catch(() => {});
+  }, []);
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -73,6 +89,7 @@ export const HomePage: React.FC = () => {
   };
 
   const filteredGames = MOCK_GAMES.filter((g) => {
+    if (gameMeta.hidden.includes(g.id)) return false;
     const matchesTab = activeTab === 'games' ? g.type === 'game' : g.type === 'service';
     const matchesSearch = g.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTab && matchesSearch;
@@ -303,7 +320,7 @@ export const HomePage: React.FC = () => {
               name={game.name}
               category={game.type}
               minPrice={game.minPrice}
-              imageUrl={game.imageUrl}
+              imageUrl={mediaUrl(gameMeta.covers[game.id]) || game.imageUrl}
               letter={game.letter}
               iconGradient={game.iconGradient}
               badge={game.badge}

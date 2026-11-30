@@ -231,3 +231,11 @@ enum TopUpStatus {
   APPROVED
   REJECTED
 }
+
+// Admin panel orqali boshqariladigan sozlamalar (karta, katalog o'zgarishlari, yuklangan rasmlar).
+// Fayl tizimi Vercel/Railway'da doimiy emas, shuning uchun hammasi bazada saqlanadi.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

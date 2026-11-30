@@ -1,23 +1,66 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  BookOpen,
-  Copy,
+  AlertCircle,
+  ArrowLeft,
   Check,
-  Wallet,
   CheckCircle2,
   Clock,
-  AlertCircle,
-  RotateCcw,
+  Copy,
   CreditCard,
+  Headphones,
   ShieldCheck,
+  Wallet,
+  Zap,
 } from 'lucide-react';
-import { BottomSheet, Button, useToast } from '../ui';
-import { formatUzSum } from '../lib/utils';
+import { useToast } from '../ui';
 import { tg } from '../lib/telegram';
 import api from '../api';
 
-const PRESET_AMOUNTS = [10000, 50000, 100000, 200000, 500000, 1000000];
+const PRESETS = [10000, 25000, 50000, 100000, 250000, 500000];
+const MIN_AMOUNT = 10000;
+const MAX_AMOUNT = 10000000;
+const PENDING_KEY = 'fp_pending_topup';
+const POLL_MS = 4000;
+const POLL_MAX_MS = 20 * 60 * 1000;
+
+type Step = 'form' | 'pay' | 'checking' | 'success' | 'rejected';
+
+interface Method {
+  id: string;
+  label: string;
+  description: string;
+  fee: string;
+  time: string;
+  recommended: boolean;
+  enabled: boolean;
+  cardNumber?: string;
+  cardHolder?: string;
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ');
+
+const readPending = (): { id: string; amount: number } | null => {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+const writePending = (v: { id: string; amount: number } | null) => {
+  try {
+    if (v) localStorage.setItem(PENDING_KEY, JSON.stringify(v));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* ignore */
+  }
+};
+
+const card = {
+  background: 'var(--surface-1)',
+  border: '1px solid var(--border)',
+} as const;
 
 export const BalancePage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,367 +68,539 @@ export const BalancePage: React.FC = () => {
   const { toast } = useToast();
   const returnTo = searchParams.get('returnTo');
 
-  const [balance, setBalance] = useState<number>(0);
-  const [selectedAmount, setSelectedAmount] = useState<number>(50000);
-  const [customAmountStr, setCustomAmountStr] = useState<string>('50000');
-  const [step, setStep] = useState<'form' | 'checking' | 'success'>('form');
-  const [copied, setCopied] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [amountStr, setAmountStr] = useState('50000');
+  const [methods, setMethods] = useState<Method[] | null>(null);
+  const [methodId, setMethodId] = useState('UZCARD_HUMO');
+  const [step, setStep] = useState<Step>('form');
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState<'card' | 'amount' | null>(null);
+  const [sessionAmount, setSessionAmount] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
 
-  // Active topup session
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [cardNumber, setCardNumber] = useState<string>('8600 5304 9821 7412');
-  const [cardHolder, setCardHolder] = useState<string>('SOFPIN ADMIN');
-  const [sessionError, setSessionError] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startedAtRef = useRef(0);
+  const idemRef = useRef<{ key: string; amount: number } | null>(null);
 
-  const pollingRef = useRef<any>(null);
+  const amount = Number(amountStr) || 0;
+  const amountError =
+    amountStr === ''
+      ? null
+      : amount < MIN_AMOUNT
+        ? `Minimal summa ${fmt(MIN_AMOUNT)} so'm`
+        : amount > MAX_AMOUNT
+          ? `Maksimal summa ${fmt(MAX_AMOUNT)} so'm`
+          : null;
+  const amountOk = amount >= MIN_AMOUNT && amount <= MAX_AMOUNT;
 
-  // Fetch real balance and payment card
-  const fetchBalance = async () => {
+  const method = methods?.find((m) => m.id === methodId) || null;
+  const hasEnabledMethod = !!methods?.some((m) => m.enabled);
+
+  const fetchBalance = useCallback(async () => {
     try {
       const res = await api.get('/wallet/balance');
-      if (res.data?.balance !== undefined) {
-        setBalance(Number(res.data.balance));
-      }
+      if (res.data?.balance !== undefined) setBalance(Number(res.data.balance));
     } catch {
-      setBalance(0);
+      /* balans ko'rsatilmaydi */
     }
-  };
+  }, []);
 
-  const fetchCardDetails = async () => {
-    try {
-      const res = await api.get('/wallet/payment-methods');
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        const m = res.data.find((item: any) => item.cardNumber) || res.data[0];
-        if (m.cardNumber) setCardNumber(m.cardNumber);
-        if (m.cardHolder) setCardHolder(m.cardHolder);
+  const stopPolling = useCallback(() => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  const poll = useCallback(
+    async (sessionId: string) => {
+      try {
+        const res = await api.get(`/wallet/topup/session/${sessionId}`);
+        const st = res.data?.status;
+        if (st === 'APPROVED' || st === 'COMPLETED') {
+          stopPolling();
+          writePending(null);
+          await fetchBalance();
+          setStep('success');
+          tg.haptic.notification('success');
+        } else if (st === 'REJECTED' || st === 'CANCELLED') {
+          stopPolling();
+          writePending(null);
+          setStep('rejected');
+          tg.haptic.notification('error');
+        } else if (Date.now() - startedAtRef.current > POLL_MAX_MS) {
+          stopPolling();
+          setTimedOut(true);
+        }
+      } catch {
+        /* tarmoq xatosi: keyingi urinishda qayta */
       }
-    } catch (e) {
-      console.warn('Could not load card details', e);
-    }
-  };
+    },
+    [fetchBalance, stopPolling],
+  );
 
+  const startPolling = useCallback(
+    (sessionId: string) => {
+      stopPolling();
+      startedAtRef.current = Date.now();
+      setTimedOut(false);
+      pollRef.current = setInterval(() => poll(sessionId), POLL_MS);
+    },
+    [poll, stopPolling],
+  );
+
+  // Boshlang'ich yuklash + kutilayotgan to'lovni tiklash
   useEffect(() => {
     fetchBalance();
-    fetchCardDetails();
-  }, []);
+    api
+      .get('/wallet/payment-methods')
+      .then((res) => {
+        const list: Method[] = Array.isArray(res.data) ? res.data : [];
+        setMethods(list);
+        const first = list.find((m) => m.enabled);
+        if (first) setMethodId(first.id);
+      })
+      .catch(() => setMethods([]));
 
-  const stopPolling = () => {
-    if (pollingRef.current) {
-      clearInterval(pollingRef.current);
-      pollingRef.current = null;
+    const pending = readPending();
+    if (pending) {
+      api
+        .get(`/wallet/topup/session/${pending.id}`)
+        .then((res) => {
+          const st = res.data?.status;
+          if (st === 'PENDING') {
+            setSessionAmount(pending.amount);
+            setStep('checking');
+            startPolling(pending.id);
+          } else {
+            writePending(null);
+            if (st === 'APPROVED') setStep('success');
+            else if (st === 'REJECTED') setStep('rejected');
+          }
+        })
+        .catch(() => writePending(null));
     }
-  };
+    return stopPolling;
+  }, [fetchBalance, startPolling, stopPolling]);
 
-  useEffect(() => {
-    return () => {
-      stopPolling();
-    };
-  }, []);
-
-  // Poll session status
-  const pollSession = useCallback(async (sessionId: string) => {
-    try {
-      const res = await api.get(`/wallet/topup/session/${sessionId}`);
-      const st = res.data?.status;
-
-      if (st === 'APPROVED' || st === 'COMPLETED') {
-        stopPolling();
-        await fetchBalance();
-        setStep('success');
+  const copy = (text: string, what: 'card' | 'amount') => {
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(what);
         tg.haptic.notification('success');
-      } else if (st === 'REJECTED' || st === 'CANCELLED') {
-        stopPolling();
-        setSessionError('To\'lov rad etildi yoki bekor qilindi.');
-        tg.haptic.notification('error');
-      }
-    } catch (e) {
-      console.warn('Session status poll error:', e);
-    }
-  }, []);
-
-  const startPolling = (sessionId: string) => {
-    stopPolling();
-    pollingRef.current = setInterval(() => {
-      pollSession(sessionId);
-    }, 4000);
+        setTimeout(() => setCopied(null), 1800);
+      })
+      .catch(() => toast("Nusxalab bo'lmadi", 'error'));
   };
 
-  const handleSelectPreset = (amount: number) => {
+  const goPay = () => {
+    if (!amountOk || !method?.enabled) return;
     tg.haptic.impact('light');
-    setSelectedAmount(amount);
-    setCustomAmountStr(amount.toString());
-  };
-
-  const handleAmountChange = (val: string) => {
-    const clean = val.replace(/\D/g, '');
-    setCustomAmountStr(clean);
-    const num = Number(clean) || 0;
-    setSelectedAmount(num);
-  };
-
-  const handleCopyCard = (cardNum: string) => {
-    navigator.clipboard.writeText(cardNum.replace(/\s+/g, '')).catch(() => {});
-    setCopied(true);
-    tg.haptic.notification('success');
-    toast('Karta raqami nusxalandi', 'success');
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  // Foydalanuvchi "To'lov qildim" tugmasini bosganda
-  const handleConfirmPayment = async () => {
-    if (selectedAmount < 10000) {
-      toast("Minimal to'ldirish summasi 10 000 so'm", 'warning');
-      return;
+    // Bir xil summa uchun bir xil kalit: qayta bosilsa ikkita so'rov yaratilmaydi
+    if (!idemRef.current || idemRef.current.amount !== amount) {
+      idemRef.current = {
+        key: `top_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        amount,
+      };
     }
+    setStep('pay');
+  };
 
-    setIsSubmitting(true);
+  const confirmPaid = async () => {
+    if (!idemRef.current || !method) return;
+    setSubmitting(true);
     tg.haptic.impact('heavy');
-
     try {
       const res = await api.post('/wallet/topup/session', {
-        amount: selectedAmount,
-        method: 'UZCARD_HUMO',
-        idempotencyKey: `top_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        amount,
+        method: method.id,
+        idempotencyKey: idemRef.current.key,
       });
-
-      const { sessionId, cardNumber: cNum, cardHolder: cHolder } = res.data;
-      if (cNum) setCardNumber(cNum);
-      if (cHolder) setCardHolder(cHolder);
-      setActiveSessionId(sessionId);
-      setSessionError(null);
+      const id = res.data?.sessionId as string | undefined;
+      if (!id) throw new Error('no-session');
+      writePending({ id, amount });
+      setSessionAmount(amount);
       setStep('checking');
-      startPolling(sessionId);
-    } catch (err: any) {
-      // Backend ulanmagan yoki sekin bo'lsa ham foydalanuvchini to'xtatmaymiz:
-      const fallbackSessionId = `manual_${Date.now()}`;
-      setActiveSessionId(fallbackSessionId);
-      setSessionError(null);
-      setStep('checking');
-      tg.haptic.notification('success');
-      toast("To'lov so'rovingiz qabul qilindi. Tekshirilmoqda...", 'success');
+      startPolling(id);
+    } catch (e: any) {
+      // Soxta muvaffaqiyat YO'Q: server rad etsa, foydalanuvchi buni ko'radi
+      const msg = e?.response?.data?.message;
+      toast(Array.isArray(msg) ? msg.join(', ') : msg || "So'rov yuborilmadi. Internetni tekshirib, qayta urinib ko'ring", 'error');
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
-  return (
-    <div className="flex flex-col gap-4 px-3.5 pt-4 pb-24 font-sans select-none">
-      {/* ─── 1. Header ─── */}
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-xl font-black text-main leading-tight">
-          Hisobni to'ldirish
-        </h1>
-        <p className="text-xs text-sec font-medium">
-          Karta orqali qo'lda to'lov tizimi
-        </p>
-      </div>
+  const resetForm = () => {
+    stopPolling();
+    writePending(null);
+    idemRef.current = null;
+    setStep('form');
+  };
 
-      {/* Hamyon Balansi Kartasi */}
-      <div className="w-full bg-gradient-to-r from-[#1c388c] to-[#162a6b] rounded-2xl p-4 flex items-center justify-between text-white shadow-md">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-            <Wallet className="w-5 h-5 text-white" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[11px] text-blue-200 font-medium">Mavjud balans</span>
-            <span className="text-xl font-black tabular-nums tracking-tight">
-              {balance.toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm
-            </span>
-          </div>
+  const openSupport = () => {
+    const url = 'https://t.me/FastUC_support';
+    if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
+    else window.open(url, '_blank');
+  };
+
+  const finish = () => {
+    if (returnTo) navigate(returnTo);
+    else navigate('/');
+  };
+
+  /* ───────── UI bo'laklari ───────── */
+  const BalanceHero = (
+    <div
+      className="relative overflow-hidden rounded-3xl p-5 text-white"
+      style={{
+        background: 'linear-gradient(135deg, #2347c8 0%, #5b3df0 62%, #8a4dff 100%)',
+        boxShadow: '0 14px 36px rgba(59,80,240,0.32)',
+      }}
+    >
+      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full" style={{ background: 'rgba(255,255,255,0.10)' }} />
+      <div className="absolute -bottom-14 left-6 h-32 w-32 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }} />
+      <div className="relative flex items-center justify-between">
+        <div className="flex items-center gap-2 text-[12px] font-semibold opacity-85">
+          <Wallet className="h-4 w-4" /> Mavjud balans
         </div>
+        <span className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold" style={{ background: 'rgba(255,255,255,0.16)' }}>
+          <ShieldCheck className="h-3.5 w-3.5" /> Xavfsiz
+        </span>
+      </div>
+      <div className="relative mt-3 text-[32px] font-black leading-none tracking-tight tabular-nums">
+        {balance === null ? '—' : fmt(balance)} <span className="text-[16px] font-bold opacity-80">so'm</span>
+      </div>
+    </div>
+  );
 
+  const Header = (
+    <div className="flex items-center gap-2.5">
+      {step !== 'form' && step !== 'checking' && step !== 'success' && (
         <button
           type="button"
-          onClick={() => {
-            tg.haptic.impact('light');
-            setShowGuide(true);
-          }}
-          className="bg-white/15 hover:bg-white/20 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5"
+          onClick={() => (step === 'pay' ? setStep('form') : resetForm())}
+          className="flex h-9 w-9 items-center justify-center rounded-full"
+          style={card}
+          aria-label="Orqaga"
         >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>Qo'llanma</span>
+          <ArrowLeft className="h-4 w-4" style={{ color: 'var(--text)' }} />
         </button>
+      )}
+      <div>
+        <h1 className="text-[20px] font-black leading-tight" style={{ color: 'var(--text)' }}>
+          Hisobni to'ldirish
+        </h1>
+        <p className="text-[12px] font-medium" style={{ color: 'var(--text-secondary)' }}>
+          Karta orqali tez va xavfsiz
+        </p>
+      </div>
+    </div>
+  );
+
+  /* ───────── 1. Forma ───────── */
+  const FormStep = (
+    <>
+      <section className="rounded-3xl p-4" style={card}>
+        <h2 className="mb-3 text-[13px] font-extrabold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
+          Summani tanlang
+        </h2>
+        <div className="grid grid-cols-3 gap-2">
+          {PRESETS.map((p) => {
+            const on = amount === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => {
+                  tg.haptic.impact('light');
+                  setAmountStr(String(p));
+                }}
+                className="rounded-2xl py-3 text-[13.5px] font-extrabold tabular-nums transition-transform active:scale-95"
+                style={{
+                  background: on ? 'var(--accent)' : 'var(--surface-2)',
+                  color: on ? 'var(--accent-text)' : 'var(--text)',
+                  border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
+                }}
+              >
+                {fmt(p)}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="mt-3 flex items-center gap-2 rounded-2xl px-4"
+          style={{
+            background: 'var(--surface-2)',
+            border: `1px solid ${amountError ? 'var(--danger)' : 'var(--border)'}`,
+          }}
+        >
+          <input
+            value={amountStr ? fmt(Number(amountStr)) : ''}
+            onChange={(e) => setAmountStr(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            inputMode="numeric"
+            placeholder="Boshqa summa"
+            className="h-12 w-full bg-transparent text-[16px] font-bold tabular-nums outline-none"
+            style={{ color: 'var(--text)' }}
+            aria-label="Summa"
+          />
+          <span className="text-[13px] font-bold" style={{ color: 'var(--text-secondary)' }}>
+            so'm
+          </span>
+        </div>
+        {amountError && (
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'var(--danger)' }}>
+            <AlertCircle className="h-3.5 w-3.5" /> {amountError}
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-3xl p-4" style={card}>
+        <h2 className="mb-3 text-[13px] font-extrabold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
+          To'lov usuli
+        </h2>
+        {methods === null ? (
+          <div className="h-16 animate-pulse rounded-2xl" style={{ background: 'var(--surface-2)' }} />
+        ) : methods.length === 0 || !hasEnabledMethod ? (
+          <div className="rounded-2xl p-4 text-[13px] leading-relaxed" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
+            Hozircha to'lov qabul qilish yoqilmagan. Iltimos, qo'llab-quvvatlashga murojaat qiling.
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-2">
+          {(methods || []).map((m) => {
+            const on = m.id === methodId && m.enabled;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={!m.enabled}
+                onClick={() => {
+                  tg.haptic.impact('light');
+                  setMethodId(m.id);
+                }}
+                className="flex items-center gap-3 rounded-2xl p-3 text-left transition-transform active:scale-[0.99]"
+                style={{
+                  background: on ? 'var(--accent-soft)' : 'var(--surface-2)',
+                  border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
+                  opacity: m.enabled ? 1 : 0.5,
+                }}
+              >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface-1)' }}>
+                  <CreditCard className="h-5 w-5" style={{ color: on ? 'var(--accent)' : 'var(--text-secondary)' }} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-extrabold" style={{ color: 'var(--text)' }}>
+                      {m.label}
+                    </span>
+                    {m.recommended && m.enabled && (
+                      <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
+                        Tavsiya
+                      </span>
+                    )}
+                    {!m.enabled && (
+                      <span className="rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: 'var(--surface-1)', color: 'var(--text-secondary)' }}>
+                        Tez orada
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2 text-[11.5px]" style={{ color: 'var(--text-secondary)' }}>
+                    <span className="flex items-center gap-1">
+                      <Zap className="h-3 w-3" /> {m.time}
+                    </span>
+                    <span>•</span>
+                    <span>{m.fee}</span>
+                  </div>
+                </div>
+                {on && <CheckCircle2 className="h-5 w-5 shrink-0" style={{ color: 'var(--accent)' }} />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <button
+        type="button"
+        onClick={goPay}
+        disabled={!amountOk || !method?.enabled}
+        className="h-14 w-full rounded-2xl text-[15px] font-black transition-transform active:scale-[0.98] disabled:opacity-40"
+        style={{ background: 'var(--accent)', color: 'var(--accent-text)', boxShadow: '0 10px 24px rgba(37,99,235,0.35)' }}
+      >
+        {amountOk ? `Davom etish • ${fmt(amount)} so'm` : 'Summani kiriting'}
+      </button>
+    </>
+  );
+
+  /* ───────── 2. To'lov rekvizitlari ───────── */
+  const PayStep = (
+    <>
+      <div
+        className="relative overflow-hidden rounded-3xl p-5 text-white"
+        style={{
+          background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #4338ca 100%)',
+          boxShadow: '0 14px 36px rgba(30,58,138,0.4)',
+        }}
+      >
+        <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full" style={{ background: 'rgba(255,255,255,0.08)' }} />
+        <div className="relative flex items-center justify-between text-[12px] font-bold opacity-85">
+          <span>{method?.label || 'Karta'}</span>
+          <CreditCard className="h-5 w-5" />
+        </div>
+        <button
+          type="button"
+          onClick={() => method?.cardNumber && copy(method.cardNumber.replace(/\s+/g, ''), 'card')}
+          className="relative mt-5 flex w-full items-center justify-between gap-2 text-left"
+          aria-label="Karta raqamini nusxalash"
+        >
+          <span className="text-[clamp(19px,6vw,24px)] font-bold tracking-[0.08em] tabular-nums" style={{ fontFamily: "'JetBrains Mono', ui-monospace, monospace" }}>
+            {method?.cardNumber || '—'}
+          </span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: 'rgba(255,255,255,0.16)' }}>
+            {copied === 'card' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          </span>
+        </button>
+        <div className="relative mt-4 text-[11px] opacity-70">Karta egasi</div>
+        <div className="relative text-[14px] font-extrabold uppercase tracking-wide">{method?.cardHolder || '—'}</div>
       </div>
 
-      {step === 'form' && (
-        <div className="flex flex-col gap-4">
-          {/* ─── 2. Summa kiritish bloki ─── */}
-          <div className="bg-surface-1 border border-line rounded-2xl p-4 flex flex-col gap-3 shadow-xs">
-            <label className="text-xs font-bold text-main">To'ldirish summasini kiriting</label>
-            <div className="relative">
-              <input
-                type="text"
-                value={customAmountStr}
-                onChange={(e) => handleAmountChange(e.target.value)}
-                placeholder="50 000"
-                className="w-full bg-surface-2 border border-line rounded-xl px-4 py-3 text-lg font-black text-main outline-none focus:border-accent tabular-nums"
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-sec">
-                so'm
+      <section className="rounded-3xl p-4" style={card}>
+        <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>
+          O'tkazish summasi
+        </div>
+        <button
+          type="button"
+          onClick={() => copy(String(amount), 'amount')}
+          className="mt-1 flex w-full items-center justify-between"
+          aria-label="Summani nusxalash"
+        >
+          <span className="text-[28px] font-black tabular-nums" style={{ color: 'var(--text)' }}>
+            {fmt(amount)} <span className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>so'm</span>
+          </span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: 'var(--surface-2)' }}>
+            {copied === 'amount' ? <Check className="h-4 w-4" style={{ color: 'var(--success)' }} /> : <Copy className="h-4 w-4" style={{ color: 'var(--text-secondary)' }} />}
+          </span>
+        </button>
+
+        <ol className="mt-4 flex flex-col gap-3">
+          {[
+            'Yuqoridagi kartaga aynan shu summani o\'tkazing',
+            'O\'tkazma tugagach, pastdagi "To\'lov qildim" tugmasini bosing',
+            'To\'lov tasdiqlanishi bilan balansingiz avtomatik to\'ldiriladi',
+          ].map((t, i) => (
+            <li key={i} className="flex items-start gap-3 text-[13px] leading-snug" style={{ color: 'var(--text)' }}>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                {i + 1}
               </span>
-            </div>
+              <span className="pt-0.5">{t}</span>
+            </li>
+          ))}
+        </ol>
 
-            {/* Tezkor summalarni tanlash */}
-            <div className="grid grid-cols-3 gap-2">
-              {PRESET_AMOUNTS.map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => handleSelectPreset(amt)}
-                  className={`py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
-                    selectedAmount === amt
-                      ? 'bg-[#2563eb] text-white border-[#2563eb] shadow-sm'
-                      : 'bg-surface-2 border-line text-main hover:border-line-focus'
-                  }`}
-                >
-                  +{formatUzSum(amt)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* ─── 3. Rekvizitlar (Rasmiy Karta) Bloki ─── */}
-          <div className="bg-surface-1 border border-line rounded-2xl p-4 flex flex-col gap-3.5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-accent" />
-                <span className="text-xs font-bold text-main">To'lov kartasi (Uzcard / Humo)</span>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" /> Rasmiy
-              </span>
-            </div>
-
-            <div className="p-3.5 bg-surface-2 border border-line rounded-xl flex items-center justify-between">
-              <div className="flex flex-col gap-0.5">
-                <span className="text-[11px] text-sec font-medium">Karta raqami</span>
-                <span className="text-base font-black text-main tracking-wider font-mono tabular-nums">
-                  {cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}
-                </span>
-                <span className="text-[11px] text-sec font-medium mt-0.5">
-                  Qabul qiluvchi: <strong className="text-main">{cardHolder}</strong>
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleCopyCard(cardNumber)}
-                className="p-2.5 bg-surface-1 border border-line rounded-xl text-sec hover:text-main active:scale-95 transition-all cursor-pointer shadow-xs"
-                aria-label="Nusxalash"
-              >
-                {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              </button>
-            </div>
-
-            <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl text-xs text-blue-300 leading-relaxed">
-              Istalgan bank ilovasi (Click, Payme, Uzum va h.k.) orqali yuqoridagi kartaga aniq <strong>{formatUzSum(selectedAmount)}</strong> o'tkazing va pastdagi tugmani bosing.
-            </div>
-          </div>
-
-          {/* ─── 4. Tasdiqlash tugmasi ─── */}
-          <Button
-            fullWidth
-            size="lg"
-            variant="primary"
-            loading={isSubmitting}
-            onClick={handleConfirmPayment}
-            className="shadow-xl font-extrabold text-sm py-3.5"
-          >
-            To'lov qildim · {formatUzSum(selectedAmount)}
-          </Button>
+        <div className="mt-4 flex gap-2 rounded-2xl p-3 text-[12px] leading-relaxed" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Boshqa summa o'tkazsangiz yoki pulni o'tkazmasdan tugmani bossangiz, so'rov rad etiladi.</span>
         </div>
-      )}
+      </section>
 
-      {/* ─── 5. Tekshirish Holati (Polling) ─── */}
-      {step === 'checking' && (
-        <div className="bg-surface-1 border border-line rounded-2xl p-6 flex flex-col items-center text-center gap-4 shadow-sm animate-in fade-in">
-          <div className="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center">
-            <Clock className="w-8 h-8 animate-spin" />
-          </div>
-
-          <div>
-            <h3 className="text-lg font-black text-main">To'lov tekshirilmoqda</h3>
-            <p className="text-xs text-sec mt-1 max-w-xs leading-relaxed">
-              Sizning <strong>{formatUzSum(selectedAmount)}</strong> miqdoridagi to'lovingiz admin tomonidan tekshirilmoqda. Odatda 1–3 daqiqa vaqt oladi.
-            </p>
-          </div>
-
-          {sessionError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{sessionError}</span>
-            </div>
-          )}
-
-          <div className="flex gap-2 w-full mt-2">
-            {activeSessionId && (
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => pollSession(activeSessionId)}
-              >
-                <RotateCcw className="w-3.5 h-3.5 mr-1" /> Tekshirish
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              className="flex-1"
-              onClick={() => {
-                stopPolling();
-                setStep('form');
-              }}
-            >
-              Orqaga qaytish
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── 6. Muvaffaqiyat Holati ─── */}
-      {step === 'success' && (
-        <div className="bg-surface-1 border border-line rounded-2xl p-6 flex flex-col items-center text-center gap-4 shadow-sm animate-in fade-in">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-            <CheckCircle2 className="w-9 h-9" />
-          </div>
-          <h3 className="text-lg font-black text-main">To'lov muvaffaqiyatli qabul qilindi!</h3>
-          <p className="text-xs text-sec">
-            Hisobingizga <strong>{formatUzSum(selectedAmount)}</strong> qo'shildi.
-          </p>
-          <Button
-            fullWidth
-            size="lg"
-            variant="primary"
-            onClick={() => {
-              stopPolling();
-              if (returnTo) navigate(returnTo);
-              else navigate('/');
-            }}
-          >
-            {returnTo ? "Xaridga qaytish" : "Asosiy sahifaga"}
-          </Button>
-        </div>
-      )}
-
-      {/* Guide BottomSheet */}
-      <BottomSheet
-        isOpen={showGuide}
-        onClose={() => setShowGuide(false)}
-        title="Hisobni to'ldirish qo'llanmasi"
+      <button
+        type="button"
+        onClick={confirmPaid}
+        disabled={submitting}
+        className="h-14 w-full rounded-2xl text-[15px] font-black transition-transform active:scale-[0.98] disabled:opacity-60"
+        style={{ background: 'var(--success)', color: '#04251a', boxShadow: '0 10px 24px rgba(16,185,129,0.3)' }}
       >
-        <div className="p-3 flex flex-col gap-3 text-xs text-sec leading-relaxed">
-          <p>
-            1. Kerakli summani tanlang yoki kiriting.<br />
-            2. Ko'rsatilgan karta raqamini nusxalab, Click, Payme yoki bank ilovasidan o'tkazing.<br />
-            3. O'tkazma tugagach, "To'lov qildim" tugmasini bosing.<br />
-            4. Operator to'lovni tasdiqlashi bilan hisobingiz to'ldiriladi!
-          </p>
-          <Button fullWidth variant="secondary" onClick={() => setShowGuide(false)}>
-            Tushundim
-          </Button>
-        </div>
-      </BottomSheet>
+        {submitting ? 'Yuborilmoqda...' : "To'lov qildim"}
+      </button>
+    </>
+  );
+
+  /* ───────── 3. Tekshirilmoqda ───────── */
+  const CheckingStep = (
+    <section className="flex flex-col items-center rounded-3xl p-6 text-center" style={card}>
+      <div className="relative mb-4 flex h-20 w-20 items-center justify-center">
+        <span className="absolute inset-0 animate-ping rounded-full" style={{ background: 'var(--accent-soft)' }} />
+        <span className="relative flex h-20 w-20 items-center justify-center rounded-full" style={{ background: 'var(--accent-soft)' }}>
+          <Clock className="h-9 w-9" style={{ color: 'var(--accent)' }} />
+        </span>
+      </div>
+      <h2 className="text-[19px] font-black" style={{ color: 'var(--text)' }}>
+        To'lov tekshirilmoqda
+      </h2>
+      <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        <b style={{ color: 'var(--text)' }}>{fmt(sessionAmount)} so'm</b> uchun so'rovingiz qabul qilindi. Pul kartaga tushgach, admin tasdiqlaydi
+        va balansingiz to'ldiriladi. Odatda 1–3 daqiqa.
+      </p>
+      {timedOut && (
+        <p className="mt-3 rounded-xl p-3 text-[12px]" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
+          Tasdiqlanish kutilganidan uzoq cho'zildi. Qo'llab-quvvatlashga yozing, to'lov chekini yuboring.
+        </p>
+      )}
+      <div className="mt-5 flex w-full flex-col gap-2">
+        <button type="button" onClick={finish} className="h-12 rounded-2xl text-[14px] font-extrabold" style={{ background: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+          Asosiy sahifaga
+        </button>
+        <button type="button" onClick={openSupport} className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[14px] font-extrabold" style={{ color: 'var(--accent)' }}>
+          <Headphones className="h-4 w-4" /> Qo'llab-quvvatlash
+        </button>
+      </div>
+      <p className="mt-3 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+        Sahifani yopsangiz ham so'rov saqlanadi.
+      </p>
+    </section>
+  );
+
+  /* ───────── 4. Muvaffaqiyat ───────── */
+  const SuccessStep = (
+    <section className="flex flex-col items-center rounded-3xl p-6 text-center" style={card}>
+      <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full" style={{ background: 'var(--success-soft)' }}>
+        <CheckCircle2 className="h-10 w-10" style={{ color: 'var(--success)' }} />
+      </div>
+      <h2 className="text-[20px] font-black" style={{ color: 'var(--text)' }}>
+        Balans to'ldirildi
+      </h2>
+      <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+        Hisobingizga mablag' tushdi. Endi xarid qilishingiz mumkin.
+      </p>
+      <button type="button" onClick={finish} className="mt-5 h-13 w-full rounded-2xl py-4 text-[15px] font-black" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+        {returnTo ? 'Xaridga qaytish' : 'Asosiy sahifaga'}
+      </button>
+    </section>
+  );
+
+  /* ───────── 5. Rad etildi ───────── */
+  const RejectedStep = (
+    <section className="flex flex-col items-center rounded-3xl p-6 text-center" style={card}>
+      <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full" style={{ background: 'var(--danger-soft)' }}>
+        <AlertCircle className="h-10 w-10" style={{ color: 'var(--danger)' }} />
+      </div>
+      <h2 className="text-[19px] font-black" style={{ color: 'var(--text)' }}>
+        To'lov tasdiqlanmadi
+      </h2>
+      <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+        So'rov rad etildi. Pul o'tkazgan bo'lsangiz, qo'llab-quvvatlashga chek bilan yozing.
+      </p>
+      <div className="mt-5 flex w-full flex-col gap-2">
+        <button type="button" onClick={resetForm} className="h-12 rounded-2xl text-[14px] font-extrabold" style={{ background: 'var(--accent)', color: 'var(--accent-text)' }}>
+          Qayta urinish
+        </button>
+        <button type="button" onClick={openSupport} className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[14px] font-extrabold" style={{ color: 'var(--accent)' }}>
+          <Headphones className="h-4 w-4" /> Qo'llab-quvvatlash
+        </button>
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="flex flex-col gap-4 px-3.5 pb-24 pt-4 font-sans select-none">
+      {Header}
+      {BalanceHero}
+      {step === 'form' && FormStep}
+      {step === 'pay' && PayStep}
+      {step === 'checking' && CheckingStep}
+      {step === 'success' && SuccessStep}
+      {step === 'rejected' && RejectedStep}
     </div>
   );
 };

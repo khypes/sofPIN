@@ -24,7 +24,7 @@ export class WalletController {
   }
 
   @Get('payment-methods')
-  getPaymentMethods() {
+  async getPaymentMethods() {
     return this.walletService.getPaymentMethods();
   }
 

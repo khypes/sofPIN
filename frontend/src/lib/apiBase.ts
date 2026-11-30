@@ -12,3 +12,19 @@ export function resolveApiBase(): string {
   if (!/\/api$/i.test(url)) url = `${url}/api`;
   return url;
 }
+
+/**
+ * Admin yuklagan rasmlar backend'da saqlanadi ("/api/media/<id>"). Frontend boshqa domenda
+ * (Vercel) turgani uchun nisbiy yo'lni backend manziliga aylantiramiz.
+ */
+export function mediaUrl(u?: string | null): string {
+  if (!u) return '';
+  if (!u.startsWith('/api/media/')) return u;
+  const base = resolveApiBase();
+  if (!/^https?:\/\//i.test(base)) return u;
+  try {
+    return new URL(base).origin + u;
+  } catch {
+    return u;
+  }
+}

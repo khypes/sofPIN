@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   CreditCard,
   Gamepad2,
+  LayoutGrid,
+  Settings,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
@@ -32,6 +34,8 @@ const NAV = [
   { path: '/admin/topups', label: "To'lovlar", short: "To'lov", icon: CreditCard, badge: 'pendingTopUps' as const },
   { path: '/admin/users', label: 'Foydalanuvchilar', short: 'Userlar', icon: Users },
   { path: '/admin/packages', label: 'Paketlar & narxlar', short: 'Paketlar', icon: Package },
+  { path: '/admin/catalogs', label: 'Kataloglar', short: 'Katalog', icon: LayoutGrid },
+  { path: '/admin/settings', label: 'Sozlamalar (karta)', short: 'Sozlama', icon: Settings },
   { path: '/admin/accounts', label: 'Akkauntlar', short: 'Akkaunt', icon: Gamepad2 },
 ];
 const TABS = NAV.slice(0, 4);

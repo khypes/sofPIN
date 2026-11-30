@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { mediaUrl } from '../../lib/apiBase';
+import { ImageUploader } from './ImageUploader';
+import { useAdminToast } from './ui';
 
 const C = {
   bg: '#0a0d18',
@@ -33,6 +36,7 @@ interface AdminPackagesPageProps {
 }
 
 export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }) => {
+  const toast = useAdminToast();
   const [packages, setPackages] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedGame, setSelectedGame] = useState<string>('all');
@@ -45,7 +49,6 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
   // Image change modal
   const [imageModalPack, setImageModalPack] = useState<any | null>(null);
   const [imageUrlInput, setImageUrlInput] = useState<string>('');
-  const [previewImage, setPreviewImage] = useState<string>('');
 
   // Add new package modal
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
@@ -93,9 +96,9 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
       setPackages((prev) =>
         prev.map((p) => (p.id === pack.id ? { ...p, price: newPrice } : p))
       );
-      alert(`${pack.name} narxi ${newPrice.toLocaleString()} UZS ga yangilandi!`);
+      toast(`${pack.name} narxi yangilandi`);
     } catch (e: any) {
-      alert(e.response?.data?.message || 'Xatolik yuz berdi');
+      toast(e.response?.data?.message || 'Xatolik yuz berdi', 'error');
     } finally {
       setSavingId(null);
     }
@@ -110,7 +113,7 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
         prev.map((p) => (p.id === pack.id ? { ...p, inStock: nextStatus } : p))
       );
     } catch (e: any) {
-      alert(e.response?.data?.message || 'Holatni o\'zgartirib bo\'lmadi');
+      toast(e.response?.data?.message || 'Holatni o\'zgartirib bo\'lmadi', 'error');
     } finally {
       setSavingId(null);
     }
@@ -122,57 +125,38 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
       await adminApi.delete(`/admin/packages/${pack.id}`);
       setPackages((prev) => prev.filter((p) => p.id !== pack.id));
     } catch (e: any) {
-      alert(e.response?.data?.message || 'O\'chirishda xatolik');
+      toast(e.response?.data?.message || 'O\'chirishda xatolik', 'error');
     }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = reader.result as string;
-      setImageUrlInput(b64);
-      setPreviewImage(b64);
-    };
-    reader.readAsDataURL(file);
   };
 
   const saveCustomImage = async () => {
     if (!imageModalPack) return;
     try {
-      await adminApi.patch(`/admin/packages/${imageModalPack.id}`, {
-        imageUrl: previewImage || imageUrlInput,
-      });
+      await adminApi.patch(`/admin/packages/${imageModalPack.id}`, { imageUrl: imageUrlInput });
       setPackages((prev) =>
-        prev.map((p) =>
-          p.id === imageModalPack.id
-            ? { ...p, imageUrl: previewImage || imageUrlInput }
-            : p
-        )
+        prev.map((p) => (p.id === imageModalPack.id ? { ...p, imageUrl: imageUrlInput || undefined } : p))
       );
       setImageModalPack(null);
       setImageUrlInput('');
-      setPreviewImage('');
-      alert('Rasm muvaffaqiyatli saqlandi!');
+      toast('Rasm saqlandi');
     } catch (e: any) {
-      alert(e.response?.data?.message || 'Rasmni saqlab bo\'lmadi');
+      toast(e.response?.data?.message || "Rasmni saqlab bo'lmadi", 'error');
     }
   };
 
   const handleCreatePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPack.id || !newPack.name || newPack.price <= 0) {
-      alert('Barcha maydonlarni to\'ldiring');
+      toast('Barcha maydonlarni to\'ldiring', 'error');
       return;
     }
     try {
       await adminApi.post('/admin/packages', newPack);
       setIsAddModalOpen(false);
       loadPackages();
-      alert('Yangi paket qo\'shildi!');
+      toast("Yangi paket qo'shildi");
     } catch (e: any) {
-      alert(e.response?.data?.message || 'Paket qo\'shishda xatolik');
+      toast(e.response?.data?.message || 'Paket qo\'shishda xatolik', 'error');
     }
   };
 
@@ -316,7 +300,6 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
                     onClick={() => {
                       setImageModalPack(pack);
                       setImageUrlInput(pack.imageUrl || '');
-                      setPreviewImage(pack.imageUrl || '');
                     }}
                     style={{
                       width: 52,
@@ -335,7 +318,7 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
                     title="Rasmni o'zgartirish uchun bosing"
                   >
                     {pack.imageUrl ? (
-                      <img src={pack.imageUrl} alt={pack.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={mediaUrl(pack.imageUrl)} alt={pack.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : pack.iconImg ? (
                       <img src={pack.iconImg} alt={pack.name} style={{ width: 32, height: 32, objectFit: 'contain' }} />
                     ) : (
@@ -431,7 +414,6 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
                     onClick={() => {
                       setImageModalPack(pack);
                       setImageUrlInput(pack.imageUrl || '');
-                      setPreviewImage(pack.imageUrl || '');
                     }}
                     style={{
                       background: 'none',
@@ -501,64 +483,8 @@ export const AdminPackagesPage: React.FC<AdminPackagesPageProps> = ({ adminApi }
               {imageModalPack.name} ({imageModalPack.gameTitle})
             </p>
 
-            {/* Preview Box */}
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-              <div style={{ width: 100, height: 100, borderRadius: 20, background: C.cardSubtle, border: `1.5px dashed ${C.borderLight}`, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                {previewImage ? (
-                  <img src={previewImage} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <span style={{ color: C.muted, fontSize: '0.8rem' }}>Rasm yo'q</span>
-                )}
-              </div>
-            </div>
-
-            {/* File Upload Button */}
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', color: C.muted, fontWeight: 700, marginBottom: 6 }}>
-                Kompyuterdan rasm yuklash:
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                style={{
-                  width: '100%',
-                  background: C.cardSubtle,
-                  border: `1px solid ${C.border}`,
-                  borderRadius: 12,
-                  padding: '8px 12px',
-                  color: C.text,
-                  fontSize: '0.8rem',
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
-
-            {/* Or URL input */}
             <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', color: C.muted, fontWeight: 700, marginBottom: 6 }}>
-                Yoki to'g'ridan-to'g'ri rasm havolasi (URL):
-              </label>
-              <input
-                type="text"
-                value={imageUrlInput}
-                onChange={(e) => {
-                  setImageUrlInput(e.target.value);
-                  setPreviewImage(e.target.value);
-                }}
-                placeholder="https://... yoki /games/pubg.png"
-                style={{
-                  width: '100%',
-                  background: C.cardSubtle,
-                  border: `1px solid ${C.border}`,
-                  borderRadius: 12,
-                  padding: '10px 14px',
-                  color: C.text,
-                  fontSize: '0.85rem',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-              />
+              <ImageUploader adminApi={adminApi} value={imageUrlInput} onChange={(u) => setImageUrlInput(u)} />
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>

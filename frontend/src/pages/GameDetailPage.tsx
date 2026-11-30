@@ -25,6 +25,7 @@ import { tg } from '../lib/telegram';
 import { formatUzSum } from '../lib/utils';
 import { MOCK_GAMES } from '../data/mockGames';
 import api from '../api';
+import { mediaUrl } from '../lib/apiBase';
 import { useToast } from '../ui/Toast';
 
 interface PackageItem {
@@ -64,6 +65,7 @@ export const GameDetailPage: React.FC = () => {
 
   const gameId = id || 'pubg-mobile';
   const gameMeta = MOCK_GAMES.find((g) => g.id === gameId) || MOCK_GAMES[0];
+  const [covers, setCovers] = useState<Record<string, string>>({});
   const isTelegram = gameId === 'telegram';
 
   // Tabs & Regions
@@ -108,6 +110,9 @@ export const GameDetailPage: React.FC = () => {
 
     api.get('/games/catalog').then((res) => {
       if (res.data) setServerCatalog(res.data);
+    }).catch(() => {});
+    api.get('/games/meta').then((res) => {
+      if (res.data?.covers) setCovers(res.data.covers);
     }).catch(() => {});
   }, []);
 
@@ -240,7 +245,11 @@ export const GameDetailPage: React.FC = () => {
   };
 
   const rawPackages = getPackages();
-  const packages = rawPackages.map((p) => {
+  const catalogReady = Object.keys(serverCatalog).length > 0;
+  const packages = rawPackages
+    // Admin o'chirgan paketlar (yoki katalog) ko'rinmaydi
+    .filter((p) => !catalogReady || p.id === 'tg-stars-custom' || !!serverCatalog[p.id])
+    .map((p) => {
     const override = serverCatalog[p.id];
     if (override) {
       return {
@@ -248,7 +257,7 @@ export const GameDetailPage: React.FC = () => {
         price: override.price !== undefined ? Number(override.price) : p.price,
         inStock: override.inStock !== undefined ? Boolean(override.inStock) : p.inStock,
         name: override.name || p.name,
-        iconImg: override.imageUrl || override.iconImg || p.iconImg,
+        iconImg: mediaUrl(override.imageUrl) || override.iconImg || p.iconImg,
       };
     }
     return p;
@@ -419,9 +428,9 @@ export const GameDetailPage: React.FC = () => {
       <div className="px-3.5 mb-3">
         <div className="w-full bg-surface-1 border border-line rounded-2xl p-3.5 flex items-center gap-3.5 shadow-xs">
           <div className="w-14 h-14 rounded-2xl overflow-hidden bg-surface-2 border border-line shrink-0 shadow-sm">
-            {gameMeta.imageUrl ? (
+            {covers[gameMeta.id] || gameMeta.imageUrl ? (
               <img
-                src={gameMeta.imageUrl}
+                src={mediaUrl(covers[gameMeta.id]) || gameMeta.imageUrl}
                 alt={gameMeta.name}
                 className="w-full h-full object-cover"
               />

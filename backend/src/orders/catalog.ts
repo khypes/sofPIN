@@ -149,97 +149,147 @@ export function getPromoPercent(code?: string): number {
 }
 
 // -------------------------------------------------------------
-// Dinamik Paket Boshqaruvi (Admin Panel orqali narx, rasm, holat)
+// Dinamik katalog boshqaruvi (Admin panel: narx, rasm, holat, o'chirish)
+// Ma'lumot bazada (AppSetting 'catalog') saqlanadi; xotirada qisqa muddat keshlanadi.
 // -------------------------------------------------------------
-import * as fs from 'fs';
-import * as path from 'path';
-
-const OVERRIDES_FILE = path.resolve(process.cwd(), 'catalog_overrides.json');
-
-let dynamicOverrides: Record<string, Partial<CatalogItem> & { isDeleted?: boolean }> = {};
-
-function initOverrides() {
-  try {
-    if (fs.existsSync(OVERRIDES_FILE)) {
-      const raw = fs.readFileSync(OVERRIDES_FILE, 'utf-8');
-      dynamicOverrides = JSON.parse(raw);
-    }
-  } catch (e) {
-    console.warn('[Catalog] Failed to load catalog_overrides.json', e);
-  }
+type ItemOverride = Partial<CatalogItem> & { isDeleted?: boolean };
+interface GameMeta {
+  coverUrl?: string;
+  deleted?: boolean;
 }
-initOverrides();
+interface CatalogData {
+  items: Record<string, ItemOverride>;
+  games: Record<string, GameMeta>;
+}
 
-function persistOverrides() {
-  try {
-    fs.writeFileSync(OVERRIDES_FILE, JSON.stringify(dynamicOverrides, null, 2), 'utf-8');
-  } catch (e) {
-    console.error('[Catalog] Failed to save catalog_overrides.json', e);
-  }
+let data: CatalogData = { items: {}, games: {} };
+let store: { load: () => Promise<any>; save: (v: any) => Promise<void> } | null = null;
+let loadedAt = 0;
+let loading: Promise<void> | null = null;
+const TTL_MS = 8000;
+
+export function bindCatalogStore(s: typeof store) {
+  store = s;
+}
+
+/** Bazadan yangilaydi (serverless'da bir nechta nusxa bo'lgani uchun qisqa muddatli kesh). */
+export async function refreshCatalog(force = false): Promise<void> {
+  if (!store) return;
+  if (!force && Date.now() - loadedAt < TTL_MS) return;
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      const raw = await store!.load();
+      if (raw && typeof raw === 'object') {
+        data = { items: raw.items || {}, games: raw.games || {} };
+      }
+      loadedAt = Date.now();
+    } catch (e) {
+      // Jadval hali yaratilmagan (prisma db push) yoki baza vaqtincha ishlamayapti:
+      // sayt sinmasin, standart katalog bilan ishlaydi va keyinroq qayta urinadi.
+      loadedAt = Date.now() - TTL_MS + 3000;
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+async function persist() {
+  if (!store) throw new Error('Catalog store is not ready');
+  await store.save(data);
+  loadedAt = Date.now();
+}
+
+const gameDeleted = (gameId?: string) => !!(gameId && data.games[gameId]?.deleted);
+
+function merged(id: string): CatalogItem | undefined {
+  const override = data.items[id];
+  if (override?.isDeleted) return undefined;
+  const base = CATALOG[id];
+  let item: CatalogItem | undefined;
+  if (base) item = { ...base, ...(override || {}) } as CatalogItem;
+  else if (override && override.name && override.price !== undefined && override.gameId)
+    item = override as CatalogItem;
+  if (!item || gameDeleted(item.gameId)) return undefined;
+  return item;
 }
 
 export function getDynamicCatalog(): Record<string, CatalogItem> {
   const result: Record<string, CatalogItem> = {};
-  for (const [id, base] of Object.entries(CATALOG)) {
-    const override = dynamicOverrides[id];
-    if (override?.isDeleted) continue;
-    result[id] = {
-      ...base,
-      ...(override || {}),
-    };
-  }
-  // Maxsus yangi qo'shilgan paketlar
-  for (const [id, override] of Object.entries(dynamicOverrides)) {
-    if (!CATALOG[id] && !override.isDeleted && override.name && override.price !== undefined) {
-      result[id] = override as CatalogItem;
-    }
+  const ids = new Set([...Object.keys(CATALOG), ...Object.keys(data.items)]);
+  for (const id of ids) {
+    const it = merged(id);
+    if (it) result[id] = it;
   }
   return result;
 }
 
 export function getCatalogItem(id: string): CatalogItem | undefined {
-  const override = dynamicOverrides[id];
-  if (override?.isDeleted) return undefined;
-  const base = CATALOG[id];
-  if (!base) {
-    if (override && override.name && override.price !== undefined) {
-      return override as CatalogItem;
-    }
-    return undefined;
-  }
-  return {
-    ...base,
-    ...(override || {}),
-  };
+  return merged(id);
 }
 
-export function updateCatalogItem(id: string, updates: Partial<CatalogItem>): CatalogItem {
-  dynamicOverrides[id] = {
-    ...(dynamicOverrides[id] || {}),
-    ...updates,
-    isDeleted: false,
-  };
-  persistOverrides();
-  const updated = getCatalogItem(id);
+/** Katalog (o'yin) ro'yxati: admin panel uchun, o'chirilganlari ham ko'rinadi (tiklash uchun) */
+export function getCatalogGames() {
+  const map = new Map<string, { gameId: string; gameTitle: string; total: number; active: number }>();
+  const ids = new Set([...Object.keys(CATALOG), ...Object.keys(data.items)]);
+  for (const id of ids) {
+    const override = data.items[id];
+    const base = CATALOG[id];
+    const src = { ...(base || {}), ...(override || {}) } as Partial<CatalogItem>;
+    if (!src.gameId || !src.gameTitle) continue;
+    if (!map.has(src.gameId))
+      map.set(src.gameId, { gameId: src.gameId, gameTitle: src.gameTitle, total: 0, active: 0 });
+    const g = map.get(src.gameId)!;
+    g.total += 1;
+    if (!override?.isDeleted) g.active += 1;
+  }
+  return Array.from(map.values()).map((g) => ({
+    ...g,
+    coverUrl: data.games[g.gameId]?.coverUrl || null,
+    deleted: !!data.games[g.gameId]?.deleted,
+  }));
+}
+
+/** Ommaviy: muqova rasmlari va o'chirilgan (yashirilgan) kataloglar */
+export function getGameMeta(): { covers: Record<string, string>; hidden: string[] } {
+  const covers: Record<string, string> = {};
+  const hidden: string[] = [];
+  for (const [gid, meta] of Object.entries(data.games)) {
+    if (meta.deleted) hidden.push(gid);
+    else if (meta.coverUrl) covers[gid] = meta.coverUrl;
+  }
+  return { covers, hidden };
+}
+
+export async function updateCatalogItem(id: string, updates: Partial<CatalogItem>): Promise<CatalogItem> {
+  await refreshCatalog(true);
+  data.items[id] = { ...(data.items[id] || {}), ...updates, isDeleted: false };
+  await persist();
+  const updated = merged(id);
   if (!updated) throw new Error('Package update failed');
   return updated;
 }
 
-export function createCatalogItem(id: string, data: CatalogItem): CatalogItem {
-  dynamicOverrides[id] = {
-    ...data,
-    isDeleted: false,
-  };
-  persistOverrides();
-  return getCatalogItem(id)!;
+export async function createCatalogItem(id: string, item: CatalogItem): Promise<CatalogItem> {
+  await refreshCatalog(true);
+  data.items[id] = { ...item, isDeleted: false };
+  // Yangi paket o'chirilgan katalogga qo'shilsa, katalog qayta yoqiladi
+  if (data.games[item.gameId]?.deleted) data.games[item.gameId].deleted = false;
+  await persist();
+  return merged(id)!;
 }
 
-export function deleteCatalogItem(id: string): boolean {
-  dynamicOverrides[id] = {
-    ...(dynamicOverrides[id] || {}),
-    isDeleted: true,
-  };
-  persistOverrides();
+export async function deleteCatalogItem(id: string): Promise<boolean> {
+  await refreshCatalog(true);
+  data.items[id] = { ...(data.items[id] || {}), isDeleted: true };
+  await persist();
   return true;
 }
 
+export async function setGameMeta(gameId: string, meta: Partial<GameMeta>): Promise<void> {
+  await refreshCatalog(true);
+  data.games[gameId] = { ...(data.games[gameId] || {}), ...meta };
+  if (!data.games[gameId].coverUrl) delete data.games[gameId].coverUrl;
+  await persist();
+}
