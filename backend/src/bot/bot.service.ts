@@ -79,8 +79,8 @@ export class BotService implements OnModuleInit {
         'https://sof-pin.vercel.app'
       );
 
-      const channelUrl = this.configService.get<string>('BOT_CHANNEL_URL');
-      const supportUrl = this.configService.get<string>('BOT_SUPPORT_URL');
+      const channelUrl = this.configService.get<string>('BOT_CHANNEL_URL') || 'https://t.me/sofpin_news';
+      const supportUrl = this.configService.get<string>('BOT_SUPPORT_URL') || 'https://t.me/sofpin_support';
       const base = webAppUrl.replace(/\/+$/, '');
 
       // style: Telegram tugma ranglari (primary = ko'k, success = yashil); eski mijozlar e'tibor bermaydi
