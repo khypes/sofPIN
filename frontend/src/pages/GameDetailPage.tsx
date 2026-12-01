@@ -25,6 +25,7 @@ import { tg } from '../lib/telegram';
 import { formatUzSum } from '../lib/utils';
 import { MOCK_GAMES } from '../data/mockGames';
 import { useLive } from '../lib/useLive';
+import { getTarget } from '../data/targets';
 import api from '../api';
 import { mediaUrl } from '../lib/apiBase';
 import { useToast } from '../ui/Toast';
@@ -68,10 +69,11 @@ export const GameDetailPage: React.FC = () => {
   const gameMeta = MOCK_GAMES.find((g) => g.id === gameId) || MOCK_GAMES[0];
   const [covers, setCovers] = useState<Record<string, string>>({});
   const isTelegram = gameId === 'telegram';
+  const target = getTarget(gameId);
+  const [zoneId, setZoneId] = useState('');
 
   // Tabs & Regions
   const [selectedTab, setSelectedTab] = useState<string>(isTelegram ? 'stars' : 'uc');
-  const [selectedRegion] = useState<string>('Global');
   const [selectedPackId, setSelectedPackId] = useState<string | null>(null);
 
   // Player ID State
@@ -274,13 +276,16 @@ export const GameDetailPage: React.FC = () => {
     selectedPackId === 'tg-stars-custom' ? customStarsPack : packages.find((p) => p.id === selectedPackId);
 
   // Player ID Validation
-  const cleanId = playerId.trim();
-  const idFormatOk = cleanId.length >= 3;
-  const verificationResult: { valid: boolean; error?: string } | null = !cleanId
-    ? null
-    : !idFormatOk
-    ? { valid: false, error: "ID kamida 3 belgidan iborat bo'lishi kerak" }
-    : { valid: true };
+  const cleanId = (target.normalize ? target.normalize(playerId) : playerId.trim()).trim();
+  const cleanZone = zoneId.trim();
+  const idError = cleanId ? target.check(cleanId, cleanZone) : null;
+  const idFormatOk = !!cleanId && !idError && (!target.zone || !!cleanZone);
+  const verificationResult: { valid: boolean; error?: string } | null =
+    !cleanId || (target.zone && !cleanZone && !idError)
+      ? null
+      : idError
+      ? { valid: false, error: idError }
+      : { valid: true };
 
   const idSaved = idFormatOk ? cleanId : '';
   useEffect(() => {
@@ -336,7 +341,7 @@ export const GameDetailPage: React.FC = () => {
         packageId: selectedPackage.id,
         quantity: selectedPackage.id === 'tg-stars-custom' ? starsQty : undefined,
         playerId: cleanId,
-        serverId: isTelegram ? undefined : selectedRegion,
+        serverId: target.zone ? cleanZone : undefined,
         promoCode: appliedPromo?.code,
         idempotencyKey: idemKeyRef.current,
       });
@@ -367,28 +372,11 @@ export const GameDetailPage: React.FC = () => {
     : isValidating
     ? t('common.loading')
     : !verificationResult?.valid
-    ? "Player ID xato"
+    ? (idError || "Ma'lumotni to'liq kiriting")
     : `Davom etish · ${formatUzSum(selectedPackage.price)}`;
 
-  const getIdLabelAndPlaceholder = () => {
-    switch (gameId) {
-      case 'telegram':
-      case 'telegram-premium':
-        return { label: "Telegram Username yoki ID", placeholder: "@username yoki 12345678" };
-      case 'mobile-legends':
-        return { label: "User ID va Zone ID", placeholder: "Masalan: 12345678 (1234)" };
-      case 'brawl-stars':
-        return { label: "Player Tag", placeholder: "Masalan: #9VPU802" };
-      case 'steam':
-        return { label: "Steam Login yoki Profil havolasi", placeholder: "Steam login yoki profil ID" };
-      case 'cs2':
-        return { label: "Steam Trade URL yoki Profil", placeholder: "Trade URL yoki Profil" };
-      default:
-        return { label: "O'yinchi ID raqami", placeholder: "Masalan: 512894192" };
-    }
-  };
-
-  const { label: idLabel, placeholder: idPlaceholder } = getIdLabelAndPlaceholder();
+  const idLabel = target.label;
+  const idPlaceholder = target.placeholder;
 
   return (
     <div className="relative min-h-dvh bg-app text-main font-sans pb-36 select-none">
@@ -679,7 +667,7 @@ export const GameDetailPage: React.FC = () => {
               className="text-xs font-semibold text-accent hover:underline flex items-center gap-1 cursor-pointer"
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>ID qayerda?</span>
+              <span>Qayerda?</span>
             </button>
           </div>
 
@@ -697,6 +685,19 @@ export const GameDetailPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {target.zone && (
+            <input
+              type="text"
+              inputMode="numeric"
+              value={zoneId}
+              onChange={(e) => setZoneId(e.target.value.replace(/\D/g, '').slice(0, 5))}
+              placeholder={target.zone.placeholder}
+              aria-label={target.zone.label}
+              className="w-full bg-surface-2 border border-line rounded-xl px-3.5 py-3 text-sm text-main font-bold outline-none focus:border-accent transition-colors tabular-nums"
+            />
+          )}
+          {target.hint && <p className="text-[11px] text-sec -mt-1">{target.hint}</p>}
 
           {/* Saved accounts pills */}
           {savedAccounts.length > 0 && (
@@ -722,10 +723,10 @@ export const GameDetailPage: React.FC = () => {
           {verificationResult && (
             <div className="animate-in fade-in duration-200">
               {verificationResult.valid ? (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div className="p-3 rounded-xl bg-surface-2 border border-line flex items-center gap-2.5 text-main">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-accent" />
                   <span className="text-xs font-bold truncate">
-                    ID tasdiqlandi: {cleanId}
+                    Format to'g'ri: {cleanId}{target.zone ? ` (${cleanZone})` : ''}
                   </span>
                 </div>
               ) : (
@@ -860,13 +861,16 @@ export const GameDetailPage: React.FC = () => {
       <BottomSheet
         isOpen={showGuideSheet}
         onClose={() => setShowGuideSheet(false)}
-        title="Player ID qayerda joylashgan?"
+        title={`${target.label} qayerda?`}
       >
         <div className="p-3 flex flex-col gap-3 text-xs text-sec leading-relaxed">
           <p>
-            1. O'yinni oching va asosiy menyudagi profil rasmingizni bosing.<br />
-            2. Profil oynasida ismingiz yonida raqamli yoki matnli ID ko'rinadi.<br />
-            3. "Nusxalash" belgisini bosing va shu yerga qo'ying.
+            {target.guide.map((g, i) => (
+              <React.Fragment key={i}>
+                {i + 1}. {g}
+                <br />
+              </React.Fragment>
+            ))}
           </p>
           <Button fullWidth variant="secondary" onClick={() => setShowGuideSheet(false)}>
             Tushundim

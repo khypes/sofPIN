@@ -1,3 +1,4 @@
+import { validateTarget } from './targets';
 import {
   Injectable,
   BadRequestException,
@@ -386,8 +387,8 @@ export class OrdersService {
       idempotencyKey?: string;
     },
   ) {
-    const playerId = String(dto.playerId || '').trim();
-    if (!playerId || playerId.length > 64) {
+    let playerId = String(dto.playerId || '').trim();
+    if (!playerId || playerId.length > 128) {
       throw new BadRequestException("Player ID noto'g'ri");
     }
 
@@ -423,6 +424,11 @@ export class OrdersService {
       unitPrice = item.price;
       packageName = item.name;
     }
+
+    // Har bir katalog o'z formatini talab qiladi (PUBG raqam, Telegram @username, CS2 Trade URL...)
+    const target = validateTarget(item.gameId, playerId, dto.serverId);
+    playerId = target.playerId;
+    dto.serverId = target.serverId;
 
     const percent = getPromoPercent(dto.promoCode);
     const finalAmount = percent
