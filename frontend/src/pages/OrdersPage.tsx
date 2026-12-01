@@ -39,15 +39,15 @@ interface OrderItemData {
 
 const getGameImage = (gameTitle: string, gameId?: string): string => {
   const title = (gameTitle || gameId || '').toLowerCase();
-  if (title.includes('pubg')) return '/games/pubg-mobile.png';
-  if (title.includes('mobile legends')) return '/games/mobile-legends.png';
-  if (title.includes('standoff')) return '/games/standoff-2.png';
-  if (title.includes('premium')) return '/games/telegram-premium.png';
-  if (title.includes('telegram') || title.includes('stars')) return '/games/telegram.png';
-  if (title.includes('steam')) return '/games/steam.png';
-  if (title.includes('brawl')) return '/games/brawl-stars.png';
-  if (title.includes('cs2') || title.includes('counter-strike')) return '/games/cs2.png';
-  return '/games/pubg-mobile.png';
+  if (title.includes('pubg')) return '/catalog/pubg-mobile.png';
+  if (title.includes('mobile legends')) return '/catalog/mobile-legends.png';
+  if (title.includes('standoff')) return '/catalog/standoff-2.png';
+  if (title.includes('premium')) return '/catalog/telegram-premium.png';
+  if (title.includes('telegram') || title.includes('stars')) return '/catalog/telegram.png';
+  if (title.includes('steam')) return '/catalog/steam.png';
+  if (title.includes('brawl')) return '/catalog/brawl-stars.png';
+  if (title.includes('cs2') || title.includes('counter-strike')) return '/catalog/cs2.png';
+  return '/catalog/pubg-mobile.png';
 };
 
 export const OrdersPage: React.FC = () => {

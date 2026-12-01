@@ -76,12 +76,12 @@ export const GameCard: React.FC<GameCardProps> = ({
       </div>
 
       {/* Title centered uppercase */}
-      <div className="mt-2 text-center px-0.5 w-full">
-        <h4 className="text-[13px] font-extrabold text-main uppercase tracking-tight leading-tight truncate">
+      <div className="mt-1.5 text-center px-0.5 w-full">
+        <h4 className="text-[11px] font-extrabold text-main uppercase tracking-tight leading-tight truncate">
           {name}
         </h4>
         {minPrice ? (
-          <p className="text-[11px] text-sec font-medium mt-0.5">
+          <p className="text-[10px] text-sec font-medium mt-0.5">
             dan {formatUzSum(minPrice)}
           </p>
         ) : null}

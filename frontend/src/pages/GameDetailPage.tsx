@@ -198,7 +198,7 @@ export const GameDetailPage: React.FC = () => {
           { id: 'tg-gift-bear', gameId, type: 'gifts', name: 'Ayiq', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/bear.png', inStock: true },
           { id: 'tg-gift-heart', gameId, type: 'gifts', name: 'Yurak', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/heart.png', inStock: true },
           { id: 'tg-gift-rose', gameId, type: 'gifts', name: 'AtirGul', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/rose.png', inStock: true },
-          { id: 'tg-gift-box', gameId, type: 'gifts', name: "Sovg'a", amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift.png', inStock: true },
+          { id: 'tg-gift-box', gameId, type: 'gifts', name: "Sovg'a", amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift-box.png', inStock: true },
           { id: 'tg-gift-champagne', gameId, type: 'gifts', name: 'Shampan', amount: 1, unit: 'dona', price: 13250, icon: 'wine', inStock: true },
           { id: 'tg-gift-rocket', gameId, type: 'gifts', name: 'Raketa', amount: 1, unit: 'dona', price: 13250, icon: 'rocket', inStock: true },
           { id: 'tg-gift-flower', gameId, type: 'gifts', name: 'Gul', amount: 1, unit: 'dona', price: 13250, icon: 'flower', inStock: true },

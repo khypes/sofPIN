@@ -157,13 +157,13 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* ─── 3. Wallet Card (Exact TezPIN Deep Blue Card + Yellow CTA) ─── */}
-      <div className="w-full bg-gradient-to-r from-[#1c388c] to-[#162a6b] rounded-[22px] px-5 py-[18px] flex items-center justify-between text-white shadow-lg shadow-blue-900/30 border border-white/10">
+      <div className="w-full bg-gradient-to-r from-[#1c388c] to-[#162a6b] rounded-2xl p-4 flex items-center justify-between text-white shadow-lg shadow-blue-950/40 border border-white/10 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center text-white">
-            <Wallet className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white">
+            <Wallet className="w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[26px] leading-none font-black tabular-nums tracking-tight">
+            <span className="text-xl font-black tabular-nums tracking-tight">
               {userBalance.toLocaleString('uz-UZ').replace(/,/g, ' ')} so'm
             </span>
           </div>
@@ -175,9 +175,9 @@ export const HomePage: React.FC = () => {
             tg.haptic.impact('medium');
             navigate('/balance');
           }}
-          className="bg-[#f5b800] hover:bg-[#e0a800] active:scale-95 text-black font-extrabold text-[15px] px-4 py-3 rounded-2xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+          className="bg-[#f5b800] hover:bg-[#e0a800] active:scale-95 text-black font-extrabold text-xs px-3.5 py-2.5 rounded-full shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
         >
-          <Plus className="w-4 h-4 stroke-[3]" />
+          <Plus className="w-3.5 h-3.5 stroke-[3]" />
           To'ldirish
         </button>
       </div>
@@ -190,10 +190,10 @@ export const HomePage: React.FC = () => {
             tg.haptic.impact('light');
             setActiveSheet('gifts');
           }}
-          className="flex items-center justify-center gap-2 py-3.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
+          className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
         >
-          <Gift className="w-5 h-5 text-indigo-400" />
-          <span className="text-[14px] font-bold truncate">Sovg'alar</span>
+          <Gift className="w-4 h-4 text-indigo-400" />
+          <span className="text-xs font-bold truncate">Sovg'alar</span>
         </button>
 
         <button
@@ -202,10 +202,10 @@ export const HomePage: React.FC = () => {
             tg.haptic.impact('light');
             setActiveSheet('reviews');
           }}
-          className="flex items-center justify-center gap-2 py-3.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
+          className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
         >
-          <MessageSquare className="w-5 h-5 text-sky-400" />
-          <span className="text-[14px] font-bold truncate">Sharhlar</span>
+          <MessageSquare className="w-4 h-4 text-sky-400" />
+          <span className="text-xs font-bold truncate">Sharhlar</span>
         </button>
 
         <button
@@ -214,25 +214,25 @@ export const HomePage: React.FC = () => {
             tg.haptic.impact('light');
             setActiveSheet('help');
           }}
-          className="flex items-center justify-center gap-2 py-3.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
+          className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
         >
-          <Headphones className="w-5 h-5 text-emerald-400" />
-          <span className="text-[14px] font-bold truncate">Yordam</span>
+          <Headphones className="w-4 h-4 text-emerald-400" />
+          <span className="text-xs font-bold truncate">Yordam</span>
         </button>
       </div>
 
       {/* ─── 5. O'yinlar | Xizmatlar Segmenti + Qidiruv Icon (TezPIN 1:1) ─── */}
       <div className="flex items-center justify-between gap-2 mt-1">
-        <h2 className="text-lg font-black text-main">Kataloglar</h2>
+        <h2 className="text-base font-black text-main">Kataloglar</h2>
 
         <button
           type="button"
           onClick={() => setShowSearch(!showSearch)}
-          className={`w-11 h-11 rounded-full flex items-center justify-center border border-line transition-all active:scale-95 ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center border border-line transition-all active:scale-95 ${
             showSearch ? 'bg-[#2563eb] text-white' : 'bg-surface-2 text-sec'
           }`}
         >
-          <Search className="w-5 h-5" />
+          <Search className="w-4 h-4" />
         </button>
       </div>
 
@@ -252,7 +252,7 @@ export const HomePage: React.FC = () => {
 
       {/* ─── 6. O'yinlar Gridi: 3 USTUN (TezPIN 1:1 clone!) ─── */}
       {isLoading ? (
-        <div className="grid grid-cols-3 gap-x-3 gap-y-4">
+        <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">
           {Array.from({ length: 9 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-1.5">
               <Skeleton className="w-full aspect-square rounded-2xl" />
@@ -265,7 +265,7 @@ export const HomePage: React.FC = () => {
           <p className="text-xs text-sec">Hech narsa topilmadi</p>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-x-3 gap-y-4">
+        <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">
           {filteredGames.map((game) => (
             <GameCard
               key={game.id}
