@@ -24,7 +24,6 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminTopUpPage from './pages/admin/AdminTopUpPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
-import AdminAccountsPage from './pages/admin/AdminAccountsPage';
 import AdminPackagesPage from './pages/admin/AdminPackagesPage';
 import AdminCatalogPage from './pages/admin/AdminCatalogPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
@@ -75,7 +74,6 @@ const AppContent: React.FC = () => {
         <Route path="users" element={<AdminUsersPage adminApi={adminApi} />} />
         <Route path="catalogs" element={<AdminCatalogPage adminApi={adminApi} />} />
         <Route path="settings" element={<AdminSettingsPage adminApi={adminApi} />} />
-        <Route path="accounts" element={<AdminAccountsPage adminApi={adminApi} />} />
       </Route>
 
       {/* Mini App 4-Tab Shell */}

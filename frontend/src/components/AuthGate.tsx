@@ -1,3 +1,4 @@
+import { BOT_URL } from '../lib/links';
 import React, { useState } from 'react';
 import { Send, Key, ArrowRight, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 import { Button, Input, Card } from '../ui';
@@ -74,7 +75,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       <div className="space-y-3 pb-4">
         {/* Open Telegram Bot */}
         <a
-          href="https://t.me/fastpay_donat_bot"
+          href={BOT_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full"

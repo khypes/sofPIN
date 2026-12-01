@@ -1,7 +1,7 @@
 export interface GameItem {
   id: string;
   name: string;
-  type: 'game' | 'service';
+  type: 'game';
   minPrice: number;
   letter: string;
   iconGradient: string;
@@ -67,7 +67,7 @@ export const MOCK_GAMES: GameItem[] = [
   {
     id: 'telegram',
     name: 'TELEGRAM STARS',
-    type: 'service',
+    type: 'game',
     minPrice: 3575,
     letter: 'T',
     iconGradient: 'from-sky-500 via-blue-600 to-indigo-600',
@@ -78,7 +78,7 @@ export const MOCK_GAMES: GameItem[] = [
   {
     id: 'telegram-premium',
     name: 'TELEGRAM PREMIUM',
-    type: 'service',
+    type: 'game',
     minPrice: 38000,
     letter: 'TP',
     iconGradient: 'from-purple-600 via-indigo-600 to-blue-600',
@@ -89,21 +89,11 @@ export const MOCK_GAMES: GameItem[] = [
   {
     id: 'steam',
     name: 'STEAM',
-    type: 'service',
+    type: 'game',
     minPrice: 25000,
     letter: 'S',
     iconGradient: 'from-slate-700 via-indigo-900 to-slate-900',
     imageUrl: '/games/steam.png',
     description: 'Steam hisobini so\'mda to\'ldirish',
-  },
-  {
-    id: 'clash-royale',
-    name: 'CLASH ROYALE',
-    type: 'game',
-    minPrice: 17000,
-    letter: 'CR',
-    iconGradient: 'from-blue-600 to-yellow-600',
-    imageUrl: '/games/clash-royale.png',
-    description: 'Pass Royale va Gems',
   },
 ];

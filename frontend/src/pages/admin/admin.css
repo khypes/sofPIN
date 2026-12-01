@@ -1,30 +1,24 @@
 /* sofPIN Admin — dizayn tizimi. Hammasi .adm ichida, asosiy ilovaga ta'sir qilmaydi. */
 .adm {
-  --bg: #080b16;
-  --bg-glow: radial-gradient(1200px 500px at 85% -10%, rgba(59, 111, 255, 0.14), transparent 60%),
-    radial-gradient(900px 400px at -10% 110%, rgba(139, 92, 246, 0.1), transparent 60%);
-  --surface: #12162a;
-  --surface-2: #171c35;
-  --surface-3: #1d2342;
-  --line: #21284a;
-  --line-2: #2c3664;
-  --text: #f8fafc;
-  --muted: #8e9aba;
-  --accent: #3b6fff;
-  --accent-2: #7c5cff;
-  --success: #10b981;
-  --warn: #f59e0b;
-  --danger: #ef4444;
+  /* WebApp tokenlari bilan bir xil (index.css): mavzu avtomatik mos tushadi, qorong'i/yorug' */
+  --surface: var(--surface-1);
+  --surface-3: color-mix(in srgb, var(--surface-2) 82%, var(--text) 8%);
+  --line: var(--border);
+  --line-2: color-mix(in srgb, var(--border) 70%, var(--text) 30%);
+  --muted: var(--text-secondary);
+  --accent-2: var(--accent-hover);
+  --accent-ink: #9db8ff;
+  --danger-ink: #fca5a5;
   --info: #38bdf8;
   --radius: 18px;
   --radius-sm: 12px;
-  --shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --shadow: 0 8px 28px rgba(2, 6, 23, 0.28);
   --nav-h: 68px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg-glow), var(--bg);
+  background: var(--bg);
   color: var(--text);
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -46,7 +40,7 @@
   flex-shrink: 0;
   position: fixed;
   inset: 0 auto 0 0;
-  background: rgba(18, 22, 42, 0.72);
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-right: 1px solid var(--line);
@@ -65,12 +59,12 @@
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   display: grid;
   place-items: center;
   color: #fff;
   font-weight: 900;
-  box-shadow: 0 6px 18px rgba(59, 111, 255, 0.45);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .adm-brand b {
   display: block;
@@ -105,13 +99,13 @@
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .adm-nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
   color: var(--text);
 }
 .adm-nav-item.active {
-  background: linear-gradient(90deg, rgba(59, 111, 255, 0.2), rgba(59, 111, 255, 0.04));
-  border-color: rgba(59, 111, 255, 0.35);
-  color: #9db8ff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent-ink);
 }
 .adm-nav-item .badge {
   margin-left: auto;
@@ -150,7 +144,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px clamp(14px, 4vw, 28px);
-  background: rgba(8, 11, 22, 0.72);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
@@ -172,9 +166,9 @@
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.6px;
-  color: #9db8ff;
-  background: rgba(59, 111, 255, 0.16);
-  border: 1px solid rgba(59, 111, 255, 0.3);
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   padding: 3px 9px;
   border-radius: 99px;
 }
@@ -198,7 +192,7 @@
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   padding: 8px;
-  background: rgba(18, 22, 42, 0.86);
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--line-2);
@@ -215,7 +209,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  border-radius: 16px;
+  border-radius: 9999px;
   font-size: 0.62rem;
   font-weight: 700;
   cursor: pointer;
@@ -225,9 +219,9 @@
   transform: scale(0.95);
 }
 .adm-tab.active {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(59, 111, 255, 0.4);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .adm-tab .dot {
   position: absolute;
@@ -243,7 +237,7 @@
   font-weight: 800;
   display: grid;
   place-items: center;
-  border: 2px solid #12162a;
+  border: 2px solid var(--surface-1);
 }
 
 @media (min-width: 1024px) {
@@ -283,7 +277,7 @@
   margin-bottom: 18px;
 }
 .adm-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)), var(--surface);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 25%, transparent), rgba(255, 255, 255, 0)), var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   min-width: 0;
@@ -424,10 +418,10 @@ button.adm-stat:active {
   cursor: not-allowed;
 }
 .adm-btn.primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 6px 16px rgba(59, 111, 255, 0.32);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 .adm-btn.success {
   background: var(--success);
@@ -437,7 +431,7 @@ button.adm-stat:active {
 .adm-btn.danger {
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
+  color: var(--danger-ink);
 }
 .adm-btn.ghost {
   background: transparent;
@@ -469,10 +463,10 @@ button.adm-stat:active {
 }
 .adm-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(59, 111, 255, 0.2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .adm-input::placeholder {
-  color: #5d6a8c;
+  color: var(--text-tertiary);
 }
 .adm-search {
   position: relative;
@@ -521,14 +515,14 @@ button.adm-stat:active {
   transition: all 0.15s;
 }
 .adm-seg button.on {
-  background: rgba(59, 111, 255, 0.18);
-  border-color: rgba(59, 111, 255, 0.5);
-  color: #b4c8ff;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent-ink);
 }
 .adm-seg button em {
   font-style: normal;
   font-size: 0.68rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   padding: 1px 7px;
   border-radius: 99px;
 }
@@ -584,10 +578,10 @@ button.adm-stat:active {
 .adm-mono {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.74rem;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   padding: 2px 7px;
   border-radius: 7px;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 /* Skeleton */
@@ -765,7 +759,7 @@ button.adm-stat:active {
   transition: height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .adm-bar.today i {
-  box-shadow: 0 0 18px rgba(59, 111, 255, 0.55);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .adm-bar span {
   font-size: 0.64rem;
@@ -791,4 +785,12 @@ button.adm-stat:active {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Yorug' mavzu */
+html.light .adm,
+[data-theme='light'] .adm {
+  --accent-ink: var(--accent-hover);
+  --danger-ink: #b91c1c;
+  --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
 }

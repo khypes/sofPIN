@@ -50,7 +50,6 @@ export const CATALOG: Record<string, CatalogItem> = Object.fromEntries([
   item('pubg-prime-6', 'pubg-mobile', 'PUBG Mobile', 'Prime (6 oy)', 67600),
   item('pubg-prime-12', 'pubg-mobile', 'PUBG Mobile', 'Prime (12 oy)', 129400),
   item('pubg-plus-1', 'pubg-mobile', 'PUBG Mobile', 'Prime Plus (1 oy)', 113200),
-  item('pubg-plus-3', 'pubg-mobile', 'PUBG Mobile', 'Prime Plus (3 oy)', 0, ProductType.UC, false),
   item('pubg-plus-6', 'pubg-mobile', 'PUBG Mobile', 'Prime Plus (6 oy)', 651000),
   item('pubg-plus-12', 'pubg-mobile', 'PUBG Mobile', 'Prime Plus (12 oy)', 1215000),
 

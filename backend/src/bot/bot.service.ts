@@ -19,7 +19,6 @@ export class BotService implements OnModuleInit {
     );
   }
 
-  /** Telegram webhook'dan kelgan update'ni qayta ishlaydi va handlerlar tugashini kutadi */
   /** AdminService ro'yxatdan o'tkazadi (aylanma import bo'lmasligi uchun) */
   topUpHandler: {
     approve: (id: string, adminId: string) => Promise<unknown>;
@@ -30,6 +29,7 @@ export class BotService implements OnModuleInit {
     return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  /** Telegram webhook'dan kelgan update'ni qayta ishlaydi va handlerlar tugashini kutadi */
   async handleUpdate(update: any): Promise<void> {
     if (!this.bot) return;
     this.bot.processUpdate(update);
@@ -73,11 +73,29 @@ export class BotService implements OnModuleInit {
         this.logger.warn(`Telegram polling warning: ${err?.message || err}`);
       });
 
-      const webAppUrl =
-        this.configService.get<string>('FRONTEND_URL') ||
-        'https://fastpay.uz';
+      // FRONTEND_URL vergul bilan bir nechta bo'lishi mumkin (CORS) — birinchisi Mini App manzili
+      const webAppUrl = (
+        (this.configService.get<string>('FRONTEND_URL') || '').split(',')[0].trim() ||
+        'https://sof-pin.vercel.app'
+      );
 
-      this.bot.onText(/\/start/, async (msg) => {
+      const channelUrl = this.configService.get<string>('BOT_CHANNEL_URL');
+      const supportUrl = this.configService.get<string>('BOT_SUPPORT_URL');
+      const base = webAppUrl.replace(/\/+$/, '');
+
+      // style: Telegram tugma ranglari (primary = ko'k, success = yashil); eski mijozlar e'tibor bermaydi
+      const buildKeyboard = (): any => {
+        const rows: any[] = [[{ text: 'Xarid qilish', web_app: { url: webAppUrl }, style: 'primary' }]];
+        const links: any[] = [];
+        if (channelUrl) links.push({ text: 'Kanalimiz', url: channelUrl, style: 'success' });
+        if (supportUrl) links.push({ text: 'Support', url: supportUrl, style: 'success' });
+        if (links.length) rows.push(links);
+        return { inline_keyboard: rows };
+      };
+
+      // Faqat shaxsiy chatda: /start, /start@bot, /start payload
+      this.bot.onText(/^\/start(?:@\w+)?(?:\s|$)/, async (msg) => {
+        if (msg.chat.type !== 'private') return;
         const chatId = msg.chat.id;
         const name = msg.from?.first_name || 'Foydalanuvchi';
 
@@ -89,18 +107,7 @@ export class BotService implements OnModuleInit {
           `⚡️ <b>Tezkor avtomatlashtirilgan yetkazish</b>\n\n` +
           `Pastdagi tugmani bosing va hoziroq boshlang!`;
 
-        // style: Telegram tugma ranglari (primary = ko'k, success = yashil); eski mijozlar e'tibor bermaydi
-        const keyboard: any = {
-          inline_keyboard: [
-            [{ text: 'Xarid qilish', web_app: { url: webAppUrl }, style: 'primary' }],
-            [
-              { text: 'Kanalimiz', url: 'https://t.me/sofpin_news', style: 'success' },
-              { text: 'Support', url: 'https://t.me/sofpin_support', style: 'success' },
-            ],
-          ],
-        };
-
-        const base = webAppUrl.replace(/\/+$/, '');
+        const keyboard = buildKeyboard();
         try {
           await this.bot?.sendPhoto(chatId, `${base}/start-banner.jpg`, {
             caption: text,
@@ -114,6 +121,19 @@ export class BotService implements OnModuleInit {
             reply_markup: keyboard,
           });
         }
+      });
+
+      // Boshqa har qanday xabarga yo'l-yo'riq (shaxsiy chatda, buyruq bo'lmasa ham)
+      this.bot.on('message', async (msg) => {
+        if (msg.chat.type !== 'private') return;
+        if (/^\/start(?:@\w+)?(?:\s|$)/.test(msg.text || '')) return;
+        await this.bot
+          ?.sendMessage(
+            msg.chat.id,
+            "Xarid qilish uchun pastdagi tugma orqali sofPIN ilovasini oching.\nSavollar bo'lsa, qo'llab-quvvatlashga yozing.",
+            { reply_markup: buildKeyboard() },
+          )
+          .catch((e: any) => this.logger.warn(`Javob yuborilmadi: ${e?.message}`));
       });
 
       this.bot.on('callback_query', async (query) => {
@@ -137,13 +157,16 @@ export class BotService implements OnModuleInit {
               text: mTp[1] === 'ok' ? 'Tasdiqlandi' : 'Rad etildi',
             });
             const mark = mTp[1] === 'ok' ? 'TASDIQLANDI' : 'RAD ETILDI';
-            const old = (query.message as any)?.caption || '';
-            await this.bot?.editMessageCaption(`${old}\n\n<b>${mark}</b> (${query.from.first_name || query.from.id})`, {
-              chat_id: chatId,
-              message_id: query.message!.message_id,
-              parse_mode: 'HTML',
-              reply_markup: { inline_keyboard: [] },
-            });
+            const old = this.escapeHtml((query.message as any)?.caption || '');
+            // Xabarni yangilash xato bersa ham, qaror allaqachon bajarilgan
+            await this.bot
+              ?.editMessageCaption(`${old}\n\n<b>${mark}</b> (${this.escapeHtml(String(query.from.first_name || query.from.id))})`, {
+                chat_id: chatId,
+                message_id: query.message!.message_id,
+                parse_mode: 'HTML',
+                reply_markup: { inline_keyboard: [] },
+              })
+              .catch(() => undefined);
           } catch (e: any) {
             await this.bot?.answerCallbackQuery(query.id, {
               text: String(e?.message || 'Xatolik').slice(0, 150),
@@ -153,26 +176,8 @@ export class BotService implements OnModuleInit {
           return;
         }
 
-        if (query.data === 'change_lang') {
-          await this.bot?.sendMessage(chatId, 'Iltimos, muloqot tilini tanlang:\nВыберите язык:', {
-            reply_markup: {
-              inline_keyboard: [
-                [
-                  { text: 'O\'zbekcha', callback_data: 'lang_uz' },
-                  { text: 'Русский', callback_data: 'lang_ru' },
-                  { text: 'English', callback_data: 'lang_en' },
-                ],
-              ],
-            },
-          });
-        } else if (query.data?.startsWith('lang_')) {
-          const lang = query.data.replace('lang_', '').toUpperCase();
-          await this.bot?.answerCallbackQuery(query.id, { text: `Til tanlandi: ${lang}` });
-          await this.bot?.sendMessage(chatId, `Til o'zgartirildi: ${lang}. Mini Appdan foydalanishingiz mumkin.`);
-        } else if (query.data === 'reviews') {
-          await this.bot?.answerCallbackQuery(query.id);
-          await this.bot?.sendMessage(chatId, 'Mijozlarimiz sharhlari kanalida: https://t.me/fastpay_reviews');
-        }
+        // Noma'lum callback: yuklanish belgisini to'xtatish
+        await this.bot?.answerCallbackQuery(query.id).catch(() => undefined);
       });
 
       // Verify token first before starting polling or setting menu button
@@ -200,8 +205,7 @@ export class BotService implements OnModuleInit {
           this.logger.log('Telegram bot started successfully (polling)');
         })
         .catch((err: any) => {
-          this.logger.warn(`Bot token invalid or network error (${err?.message}). Running in mock/API mode.`);
-          this.bot = null;
+          this.logger.error(`Bot getMe xatosi (${err?.message}). Token yoki tarmoqni tekshiring.`);
         });
     } catch (e) {
       this.logger.error('Failed to initialize Telegram Bot', e);
@@ -209,12 +213,12 @@ export class BotService implements OnModuleInit {
   }
 
   async notifyAdmin(message: string) {
-    const adminChatId = this.configService.get<string>('ADMIN_CHAT_ID');
-    if (this.bot && adminChatId) {
+    if (!this.bot) return;
+    for (const id of getAdminTelegramIds()) {
       try {
-        await this.bot.sendMessage(adminChatId, message, { parse_mode: 'HTML' });
+        await this.bot.sendMessage(id, message, { parse_mode: 'HTML' });
       } catch (error) {
-        this.logger.error('Failed to notify admin', error);
+        this.logger.error(`Adminga (${id}) xabar yuborilmadi`, error as any);
       }
     }
   }

@@ -1,3 +1,4 @@
+import { SUPPORT_URL } from '../lib/links';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLive } from '../lib/useLive';
 import { useNavigate } from 'react-router-dom';
@@ -44,7 +45,6 @@ const getGameImage = (gameTitle: string, gameId?: string): string => {
   if (title.includes('premium')) return '/games/telegram-premium.png';
   if (title.includes('telegram') || title.includes('stars')) return '/games/telegram.png';
   if (title.includes('steam')) return '/games/steam.png';
-  if (title.includes('clash')) return '/games/clash-royale.png';
   if (title.includes('brawl')) return '/games/brawl-stars.png';
   if (title.includes('cs2') || title.includes('counter-strike')) return '/games/cs2.png';
   return '/games/pubg-mobile.png';
@@ -351,9 +351,9 @@ export const OrdersPage: React.FC = () => {
               onClick={() => {
                 tg.haptic.impact('light');
                 if (window.Telegram?.WebApp?.openTelegramLink) {
-                  window.Telegram.WebApp.openTelegramLink('https://t.me/FastUC_support');
+                  window.Telegram.WebApp.openTelegramLink(SUPPORT_URL);
                 } else {
-                  window.open('https://t.me/FastUC_support', '_blank');
+                  window.open(SUPPORT_URL, '_blank');
                 }
               }}
               icon={<HelpCircle className="w-4 h-4" />}

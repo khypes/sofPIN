@@ -130,7 +130,6 @@ export const GameDetailPage: React.FC = () => {
             { id: 'pubg-prime-6',  gameId, type: 'nabor', name: 'Prime (6 oy)',      amount: 6,  unit: 'oy', price: 67600,   inStock: true },
             { id: 'pubg-prime-12', gameId, type: 'nabor', name: 'Prime (12 oy)',     amount: 12, unit: 'oy', price: 129400,  inStock: true },
             { id: 'pubg-plus-1',   gameId, type: 'nabor', name: 'Prime Plus (1 oy)', amount: 1,  unit: 'oy', price: 113200,  inStock: true },
-            { id: 'pubg-plus-3',   gameId, type: 'nabor', name: 'Prime Plus (3 oy)', amount: 3,  unit: 'oy', price: 0,       inStock: false },
             { id: 'pubg-plus-6',   gameId, type: 'nabor', name: 'Prime Plus (6 oy)', amount: 6,  unit: 'oy', price: 651000,  inStock: true },
             { id: 'pubg-plus-12',  gameId, type: 'nabor', name: 'Prime Plus (12 oy)',amount: 12, unit: 'oy', price: 1215000, inStock: true },
           ];

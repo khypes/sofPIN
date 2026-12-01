@@ -3,14 +3,15 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   CreditCard,
-  Gamepad2,
   LayoutGrid,
   Settings,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
   Package,
+  Moon,
   RefreshCw,
+  Sun,
   ShoppingBag,
   Users,
 } from 'lucide-react';
@@ -36,7 +37,6 @@ const NAV = [
   { path: '/admin/packages', label: 'Paketlar & narxlar', short: 'Paketlar', icon: Package },
   { path: '/admin/catalogs', label: 'Kataloglar', short: 'Katalog', icon: LayoutGrid },
   { path: '/admin/settings', label: 'Sozlamalar (karta)', short: 'Sozlama', icon: Settings },
-  { path: '/admin/accounts', label: 'Akkauntlar', short: 'Akkaunt', icon: Gamepad2 },
 ];
 const TABS = NAV.slice(0, 4);
 const MORE = NAV.slice(4);
@@ -46,6 +46,22 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const [verifying, setVerifying] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    document.documentElement.classList.contains('light') ? 'light' : 'dark',
+  );
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('fastpin_theme', next);
+    } catch {
+      /* ixtiyoriy */
+    }
+    const r = document.documentElement;
+    r.setAttribute('data-theme', next);
+    r.classList.toggle('light', next === 'light');
+    r.classList.toggle('dark', next === 'dark');
+  };
   const [counts, setCounts] = useState<AdminCounts>({ pendingOrders: 0, pendingTopUps: 0 });
 
   const leave = useCallback(() => {
@@ -156,6 +172,9 @@ export const AdminLayout: React.FC = () => {
               <span className="adm-pill">ADMIN</span>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
+              <Btn icon size="sm" onClick={toggleTheme} aria-label="Mavzu">
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              </Btn>
               <Btn icon size="sm" onClick={refreshCounts} aria-label="Yangilash">
                 <RefreshCw size={15} />
               </Btn>

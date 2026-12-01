@@ -1,3 +1,4 @@
+import { REVIEWS_URL, SUPPORT_URL } from '../lib/links';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -52,7 +53,6 @@ export const HomePage: React.FC = () => {
   const [hasError, setHasError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const [activeTab, setActiveTab] = useState<'games' | 'services'>('games');
   const [activeSheet, setActiveSheet] = useState<string | null>(null);
 
   // Theme sinxronizatsiyasi (Bug #3 Fix)
@@ -94,9 +94,8 @@ export const HomePage: React.FC = () => {
 
   const filteredGames = MOCK_GAMES.filter((g) => {
     if (gameMeta.hidden.includes(g.id)) return false;
-    const matchesTab = activeTab === 'games' ? g.type === 'game' : g.type === 'service';
     const matchesSearch = g.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesSearch;
+    return matchesSearch;
   });
 
   const userName = user?.firstName || user?.username || 'Foydalanuvchi';
@@ -224,36 +223,7 @@ export const HomePage: React.FC = () => {
 
       {/* ─── 5. O'yinlar | Xizmatlar Segmenti + Qidiruv Icon (TezPIN 1:1) ─── */}
       <div className="flex items-center justify-between gap-2 mt-1">
-        <div className="flex items-center gap-1.5 bg-surface-2 p-1 rounded-full border border-line">
-          <button
-            type="button"
-            onClick={() => {
-              tg.haptic.impact('light');
-              setActiveTab('games');
-            }}
-            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === 'games'
-                ? 'bg-[#2563eb] text-white shadow-sm'
-                : 'text-sec hover:text-main'
-            }`}
-          >
-            O'yinlar
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              tg.haptic.impact('light');
-              setActiveTab('services');
-            }}
-            className={`px-4 py-1.5 text-xs font-bold rounded-full transition-all cursor-pointer ${
-              activeTab === 'services'
-                ? 'bg-[#2563eb] text-white shadow-sm'
-                : 'text-sec hover:text-main'
-            }`}
-          >
-            Xizmatlar
-          </button>
-        </div>
+        <h2 className="text-base font-black text-main">Kataloglar</h2>
 
         <button
           type="button"
@@ -345,7 +315,7 @@ export const HomePage: React.FC = () => {
           <div className="w-14 h-14 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
             <MessageSquare className="w-7 h-7" />
           </div>
-          <h3 className="text-base font-extrabold text-main">9 460+ mamnun mijozlar</h3>
+          <h3 className="text-base font-extrabold text-main">Mijozlar fikri</h3>
           <p className="text-xs text-sec leading-relaxed">
             Bizning rasmiy sharhlar kanalimizda barcha real foydalanuvchilar fikri bilan tanishishingiz mumkin.
           </p>
@@ -355,9 +325,9 @@ export const HomePage: React.FC = () => {
             onClick={() => {
               tg.haptic.impact('light');
               if (window.Telegram?.WebApp?.openTelegramLink) {
-                window.Telegram.WebApp.openTelegramLink('https://t.me/FastUC_reviews');
+                window.Telegram.WebApp.openTelegramLink(REVIEWS_URL);
               } else {
-                window.open('https://t.me/FastUC_reviews', '_blank');
+                window.open(REVIEWS_URL, '_blank');
               }
             }}
           >
@@ -374,7 +344,7 @@ export const HomePage: React.FC = () => {
         <div className="flex flex-col gap-3 p-2">
           <div className="p-3 bg-surface-2 rounded-xl border border-line">
             <h4 className="text-xs font-bold text-main mb-1">⚡ Donat qancha vaqtda yetkaziladi?</h4>
-            <p className="text-xs text-sec">To'lov tasdiqlangach, avtomatlashtirilgan tizim 30-60 soniya ichida o'yin hisobingizga yetkazadi.</p>
+            <p className="text-xs text-sec">Buyurtma tasdiqlangach, odatda qisqa vaqt ichida yetkaziladi. Holatini «Tarix» bo'limida ko'rasiz.</p>
           </div>
           <div className="p-3 bg-surface-2 rounded-xl border border-line">
             <h4 className="text-xs font-bold text-main mb-1">🔍 Player ID qayerda joylashgan?</h4>
@@ -386,13 +356,13 @@ export const HomePage: React.FC = () => {
             onClick={() => {
               tg.haptic.impact('light');
               if (window.Telegram?.WebApp?.openTelegramLink) {
-                window.Telegram.WebApp.openTelegramLink('https://t.me/FastUC_support');
+                window.Telegram.WebApp.openTelegramLink(SUPPORT_URL);
               } else {
-                window.open('https://t.me/FastUC_support', '_blank');
+                window.open(SUPPORT_URL, '_blank');
               }
             }}
           >
-            Operator bilan bog'lanish (24/7)
+            Operator bilan bog'lanish
           </Button>
         </div>
       </BottomSheet>

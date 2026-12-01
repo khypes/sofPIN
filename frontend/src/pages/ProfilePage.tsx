@@ -1,3 +1,4 @@
+import { NEWS_URL, SUPPORT_URL } from '../lib/links';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -189,7 +190,7 @@ const ProfilePage: React.FC = () => {
           {/* 3. Qo'llab-quvvatlash */}
           <button
             type="button"
-            onClick={() => openTelegramLink('https://t.me/FastUC_support')}
+            onClick={() => openTelegramLink(SUPPORT_URL)}
             className="w-full flex items-center justify-between p-3.5 hover:bg-surface-2 transition-colors cursor-pointer text-left"
           >
             <div className="flex items-center gap-3">
@@ -229,7 +230,7 @@ const ProfilePage: React.FC = () => {
           {/* 5. Yangiliklar kanali */}
           <button
             type="button"
-            onClick={() => openTelegramLink('https://t.me/FastUC_news')}
+            onClick={() => openTelegramLink(NEWS_URL)}
             className="w-full flex items-center justify-between p-3.5 hover:bg-surface-2 transition-colors cursor-pointer text-left"
           >
             <div className="flex items-center gap-3">
@@ -342,7 +343,7 @@ const ProfilePage: React.FC = () => {
           <p>
             {lang === 'ru'
               ? 'Сервис FastPAY является посредником при приобретении игровых валют и цифровых товаров. Все покупки обрабатываются в установленном порядке.'
-              : "FastPAY xizmati foydalanuvchilarga o'yin valyutalari va raqamli xizmatlarni xarid qilish bo'yicha vositachilik qiladi. Barcha xaridlar avtomatik tarzda yetkazib beriladi."}
+              : "sofPIN foydalanuvchilarga o'yin valyutalari va raqamli xizmatlarni xarid qilish bo'yicha vositachilik qiladi. Buyurtmalar tasdiqlangach yetkazib beriladi."}
           </p>
           <p className="font-bold text-main">
             {lang === 'ru' ? '2. Условия возврата' : '2. Qaytarish shartlari'}

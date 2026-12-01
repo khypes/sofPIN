@@ -1,3 +1,4 @@
+import { SUPPORT_URL } from '../lib/links';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -334,7 +335,7 @@ export const BalancePage: React.FC = () => {
   };
 
   const openSupport = () => {
-    const url = 'https://t.me/FastUC_support';
+    const url = SUPPORT_URL;
     if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url);
     else window.open(url, '_blank');
   };
