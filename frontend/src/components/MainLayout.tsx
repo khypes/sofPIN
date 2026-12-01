@@ -57,7 +57,7 @@ export const MainLayout: React.FC = () => {
     location.pathname.startsWith('/game/') || location.pathname.startsWith('/order/');
 
   return (
-    <div className={`relative min-h-dvh bg-app text-main font-sans max-w-md mx-auto ${isDetailPage ? 'pb-0' : 'pb-20'}`}>
+    <div className={`relative min-h-dvh bg-app text-main font-sans max-w-md mx-auto ${isDetailPage ? 'pb-0' : 'pb-28'}`}>
       {/* Silliq, qayta yuklanmasdan o'tuvchi sahifa renderi (Bug #6 Fix) */}
       <motion.main
         key={location.pathname}

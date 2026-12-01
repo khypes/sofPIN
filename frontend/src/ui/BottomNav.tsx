@@ -34,9 +34,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
       <div
         className={cn(
           'max-w-md mx-auto pointer-events-auto',
-          'flex items-center justify-between px-2 py-1.5',
-          'bg-surface-1/90 backdrop-blur-2xl',
-          'border border-line shadow-2xl',
+          'flex items-center justify-between px-2.5 py-2',
+          'bg-surface-1/75 backdrop-blur-2xl backdrop-saturate-150',
+          'border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.45)]',
           'rounded-full transition-colors duration-200'
         )}
         style={{ marginBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}
@@ -50,23 +50,23 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
               key={tab.key}
               type="button"
               onClick={() => handleTabClick(tab.key)}
-              className="relative flex-1 flex flex-col items-center justify-center py-1 touch-target cursor-pointer outline-none"
+              className="relative flex-1 flex flex-col items-center justify-center py-0.5 touch-target cursor-pointer outline-none"
             >
               {isActive ? (
                 <motion.div
                   layoutId="activeTabPill"
                   transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                  className="flex flex-col items-center justify-center bg-[#2563eb] text-white rounded-full px-4 py-1.5 shadow-md min-w-[72px]"
+                  className="flex flex-col items-center justify-center bg-[#2563eb] text-white rounded-full px-5 py-2 shadow-md shadow-blue-900/40 min-w-[84px]"
                 >
-                  <Icon className="w-4 h-4 stroke-[2.4]" />
-                  <span className="text-[10px] font-bold mt-0.5 whitespace-nowrap leading-tight">
+                  <Icon className="w-6 h-6 stroke-[2.2]" />
+                  <span className="text-[12px] font-bold mt-0.5 whitespace-nowrap leading-tight">
                     {tab.label}
                   </span>
                 </motion.div>
               ) : (
                 <div className="flex flex-col items-center justify-center text-sec hover:text-main transition-colors py-1">
-                  <Icon className="w-4 h-4 stroke-[1.8]" />
-                  <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap leading-tight">
+                  <Icon className="w-6 h-6 stroke-[1.8]" />
+                  <span className="text-[12px] font-medium mt-0.5 whitespace-nowrap leading-tight">
                     {tab.label}
                   </span>
                 </div>

@@ -38,7 +38,7 @@ export const GameCard: React.FC<GameCardProps> = ({
       className="flex flex-col items-center cursor-pointer select-none group"
     >
       {/* 3D Artwork Frame (TezPIN 1:1 clone style) */}
-      <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-surface-2 border border-line shadow-md group-hover:border-accent transition-all duration-200">
+      <div className="relative w-full aspect-square rounded-[22px] overflow-hidden bg-surface-2 border border-line shadow-md group-hover:border-accent transition-all duration-200">
         {imageUrl ? (
           <img
             src={imageUrl}
@@ -76,12 +76,12 @@ export const GameCard: React.FC<GameCardProps> = ({
       </div>
 
       {/* Title centered uppercase */}
-      <div className="mt-1.5 text-center px-0.5 w-full">
-        <h4 className="text-[11px] font-extrabold text-main uppercase tracking-tight leading-tight truncate">
+      <div className="mt-2 text-center px-0.5 w-full">
+        <h4 className="text-[13px] font-extrabold text-main uppercase tracking-tight leading-tight truncate">
           {name}
         </h4>
         {minPrice ? (
-          <p className="text-[10px] text-sec font-medium mt-0.5">
+          <p className="text-[11px] text-sec font-medium mt-0.5">
             dan {formatUzSum(minPrice)}
           </p>
         ) : null}
