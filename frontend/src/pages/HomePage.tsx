@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Wallet,
-  Gift,
   MessageSquare,
   Headphones,
   Plus,
@@ -183,19 +182,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* ─── 4. Quick Actions: Sovg'alar · Sharhlar · Yordam (TezPIN 1:1) ─── */}
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            tg.haptic.impact('light');
-            setActiveSheet('gifts');
-          }}
-          className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface-1 border border-line rounded-2xl cursor-pointer active:scale-95 transition-all text-main shadow-xs"
-        >
-          <Gift className="w-4 h-4 text-indigo-400" />
-          <span className="text-xs font-bold truncate">Sovg'alar</span>
-        </button>
-
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {
@@ -252,7 +239,7 @@ export const HomePage: React.FC = () => {
 
       {/* ─── 6. O'yinlar Gridi: 3 USTUN (TezPIN 1:1 clone!) ─── */}
       {isLoading ? (
-        <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">
+        <div className="grid grid-cols-4 gap-x-2.5 gap-y-3">
           {Array.from({ length: 9 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-1.5">
               <Skeleton className="w-full aspect-square rounded-2xl" />
@@ -265,7 +252,7 @@ export const HomePage: React.FC = () => {
           <p className="text-xs text-sec">Hech narsa topilmadi</p>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-x-3.5 gap-y-4">
+        <div className="grid grid-cols-4 gap-x-2.5 gap-y-3">
           {filteredGames.map((game) => (
             <GameCard
               key={game.id}
@@ -287,25 +274,6 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* ─── 7. Bottom Sheets: Sovg'alar · Sharhlar · Yordam ─── */}
-      <BottomSheet
-        isOpen={activeSheet === 'gifts'}
-        onClose={() => setActiveSheet(null)}
-        title="Sovg'alar va Bonuslar"
-      >
-        <div className="flex flex-col items-center text-center p-4 gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-            <Gift className="w-7 h-7" />
-          </div>
-          <h3 className="text-base font-extrabold text-main">Sovg'alar tizimi</h3>
-          <p className="text-xs text-sec leading-relaxed">
-            Tez orada har bir xaridingiz uchun bonus ballar to'plashingiz va ularni bepul UC yoki Premiumga almashtirishingiz mumkin bo'ladi!
-          </p>
-          <Button fullWidth variant="secondary" onClick={() => setActiveSheet(null)}>
-            Tushunarli
-          </Button>
-        </div>
-      </BottomSheet>
-
       <BottomSheet
         isOpen={activeSheet === 'reviews'}
         onClose={() => setActiveSheet(null)}

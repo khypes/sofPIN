@@ -2,20 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Zap,
   HelpCircle,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Wallet,
   ChevronLeft,
-  Gift,
-  Wine,
-  Rocket,
-  Flower2,
-  Cake,
-  Gem,
-  Circle,
 } from 'lucide-react';
 import {
   Button,
@@ -44,17 +36,7 @@ interface PackageItem {
   inStock: boolean;
   region?: string;
   iconImg?: string;
-  icon?: 'wine' | 'rocket' | 'flower' | 'cake' | 'gem' | 'ring';
 }
-
-const GIFT_ICONS = {
-  wine: Wine,
-  rocket: Rocket,
-  flower: Flower2,
-  cake: Cake,
-  gem: Gem,
-  ring: Circle,
-} as const;
 
 const STARS_UNIT_PRICE = 205;
 const STARS_MIN = 50;
@@ -128,7 +110,6 @@ export const GameDetailPage: React.FC = () => {
         if (selectedTab === 'nabor') {
           return [
             { id: 'pubg-prime-1',  gameId, type: 'nabor', name: 'Prime (1 oy)',      amount: 1,  unit: 'oy', price: 12300,   inStock: true },
-            { id: 'pubg-prime-3',  gameId, type: 'nabor', name: 'Prime (3 oy)',      amount: 3,  unit: 'oy', price: 35000,   inStock: false },
             { id: 'pubg-prime-6',  gameId, type: 'nabor', name: 'Prime (6 oy)',      amount: 6,  unit: 'oy', price: 67600,   inStock: true },
             { id: 'pubg-prime-12', gameId, type: 'nabor', name: 'Prime (12 oy)',     amount: 12, unit: 'oy', price: 129400,  inStock: true },
             { id: 'pubg-plus-1',   gameId, type: 'nabor', name: 'Prime Plus (1 oy)', amount: 1,  unit: 'oy', price: 113200,  inStock: true },
@@ -189,31 +170,13 @@ export const GameDetailPage: React.FC = () => {
             { id: 'tg-1000', gameId, type: 'stars', name: '1000 Stars', amount: 1000, unit: 'Stars', price: 205000, iconImg: '/icons/stars.png', inStock: true },
           ];
         }
-        if (selectedTab === 'premium') {
-          return [
-            { id: 'tg-prem-3', gameId, type: 'premium', name: 'Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, iconImg: '/icons/premium.png', inStock: true },
-            { id: 'tg-prem-6', gameId, type: 'premium', name: 'Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', iconImg: '/icons/premium.png', inStock: true },
-            { id: 'tg-prem-12', gameId, type: 'premium', name: 'Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', iconImg: '/icons/premium.png', inStock: true },
-          ];
-        }
-        return [
-          { id: 'tg-gift-bear', gameId, type: 'gifts', name: 'Ayiq', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/bear.png', inStock: true },
-          { id: 'tg-gift-heart', gameId, type: 'gifts', name: 'Yurak', amount: 1, unit: 'dona', price: 3575, iconImg: '/gifts/heart.png', inStock: true },
-          { id: 'tg-gift-rose', gameId, type: 'gifts', name: 'AtirGul', amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/rose.png', inStock: true },
-          { id: 'tg-gift-box', gameId, type: 'gifts', name: "Sovg'a", amount: 1, unit: 'dona', price: 6975, iconImg: '/gifts/gift-box.png', inStock: true },
-          { id: 'tg-gift-champagne', gameId, type: 'gifts', name: 'Shampan', amount: 1, unit: 'dona', price: 13250, icon: 'wine', inStock: true },
-          { id: 'tg-gift-rocket', gameId, type: 'gifts', name: 'Raketa', amount: 1, unit: 'dona', price: 13250, icon: 'rocket', inStock: true },
-          { id: 'tg-gift-flower', gameId, type: 'gifts', name: 'Gul', amount: 1, unit: 'dona', price: 13250, icon: 'flower', inStock: true },
-          { id: 'tg-gift-cake', gameId, type: 'gifts', name: 'Tort', amount: 1, unit: 'dona', price: 13250, icon: 'cake', inStock: true },
-          { id: 'tg-gift-diamond', gameId, type: 'gifts', name: 'Olmos', amount: 1, unit: 'dona', price: 24500, icon: 'gem', inStock: true },
-          { id: 'tg-gift-ring', gameId, type: 'gifts', name: 'Uzuk', amount: 1, unit: 'dona', price: 24500, icon: 'ring', inStock: true },
-        ];
+        return [];
 
       case 'telegram-premium':
         return [
-          { id: 'tgp-3', gameId, type: 'premium', name: 'Telegram Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, inStock: true },
-          { id: 'tgp-6', gameId, type: 'premium', name: 'Telegram Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', inStock: true },
-          { id: 'tgp-12', gameId, type: 'premium', name: 'Telegram Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', inStock: true },
+          { id: 'tgp-3', gameId, type: 'premium', name: 'Telegram Premium (3 oy)', amount: 3, unit: 'oy', price: 135000, iconImg: '/icons/premium.png', inStock: true },
+          { id: 'tgp-6', gameId, type: 'premium', name: 'Telegram Premium (6 oy)', amount: 6, unit: 'oy', bonus: '10% tejash', price: 245000, badge: 'popular', iconImg: '/icons/premium.png', inStock: true },
+          { id: 'tgp-12', gameId, type: 'premium', name: 'Telegram Premium (12 oy)', amount: 12, unit: 'oy', bonus: '25% tejash', price: 430000, badge: 'best_value', iconImg: '/icons/premium.png', inStock: true },
         ];
 
       case 'steam':
@@ -428,66 +391,9 @@ export const GameDetailPage: React.FC = () => {
             <h1 className="text-base font-extrabold text-main uppercase tracking-tight">
               {gameMeta.name}
             </h1>
-            <div className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-emerald-400">
-              <Zap className="w-3 h-3" />
-              <span>Avtomatik yetkazish</span>
-            </div>
           </div>
         </div>
       </div>
-
-      {/* ─── 3. Tabs (UC | Naborlar yoki Stars | Premium | Sovg'alar) ─── */}
-      {isTelegram && (
-        <div className="px-3.5 mb-3">
-          <div className="grid grid-cols-3 p-1 bg-surface-1 border border-line rounded-2xl gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                tg.haptic.impact('light');
-                setSelectedTab('stars');
-                setSelectedPackId(null);
-              }}
-              className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                selectedTab === 'stars'
-                  ? 'bg-[#2563eb] text-white shadow-sm'
-                  : 'text-sec hover:text-main'
-              }`}
-            >
-              ⭐ Stars
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                tg.haptic.impact('light');
-                setSelectedTab('premium');
-                setSelectedPackId(null);
-              }}
-              className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                selectedTab === 'premium'
-                  ? 'bg-[#2563eb] text-white shadow-sm'
-                  : 'text-sec hover:text-main'
-              }`}
-            >
-              👑 Premium
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                tg.haptic.impact('light');
-                setSelectedTab('gifts');
-                setSelectedPackId(null);
-              }}
-              className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                selectedTab === 'gifts'
-                  ? 'bg-[#2563eb] text-white shadow-sm'
-                  : 'text-sec hover:text-main'
-              }`}
-            >
-              🎁 Sovg'alar
-            </button>
-          </div>
-        </div>
-      )}
 
       {gameId === 'pubg-mobile' && (
         <div className="px-3.5 mb-3">
@@ -527,34 +433,6 @@ export const GameDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* ─── 4. Wide Banner ─── */}
-      <div className="px-3.5 mb-3">
-        <div className="w-full h-16 rounded-xl overflow-hidden border border-line shadow-xs">
-          <img
-            src="/banners/bentley-wide.png"
-            alt="Promo"
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </div>
-
-      {/* Telegram Sovg'alar Ogohlantirish bloki */}
-      {isTelegram && selectedTab === 'gifts' && (
-        <div className="px-3.5 mb-3">
-          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-start gap-2.5">
-            <Gift className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-            <div className="flex flex-col text-xs leading-relaxed text-amber-200">
-              <strong className="font-bold text-amber-100">
-                Sotib olingan sovg'ani Telegram Stars'ga almashtirib bo'lmaydi
-              </strong>
-              <span>
-                Sovg'ani botimiz Telegram hisobingizga yuboradi. Uni profilda ko'rsatish mumkin, lekin Stars'ga aylantirib bo'lmaydi.
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ─── 5. Paketlar Gridi (2 Ustun) ─── */}
       <div className="px-3.5 flex flex-col gap-4">
         {isTelegram && selectedTab === 'stars' && (
@@ -582,7 +460,7 @@ export const GameDetailPage: React.FC = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           {packages.map((pack) => {
             const isSelected = selectedPackId === pack.id;
             return (
@@ -593,7 +471,7 @@ export const GameDetailPage: React.FC = () => {
                   tg.haptic.impact('light');
                   setSelectedPackId(pack.id);
                 }}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer select-none flex flex-col justify-between ${
+                className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between min-h-[88px] ${
                   !pack.inStock
                     ? 'opacity-40 bg-surface-1 border-line cursor-not-allowed'
                     : isSelected
@@ -601,47 +479,45 @@ export const GameDetailPage: React.FC = () => {
                     : 'bg-surface-1 border-line hover:border-line-focus'
                 }`}
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-start justify-between mb-1.5">
                   {pack.iconImg ? (
-                    <img src={pack.iconImg} alt={pack.name} className="w-10 h-10 object-contain drop-shadow-md" />
-                  ) : pack.icon ? (
-                    React.createElement(GIFT_ICONS[pack.icon], { className: 'w-9 h-9 text-accent' })
+                    <img src={pack.iconImg} alt={pack.name} className="w-8 h-8 object-contain drop-shadow-md" />
                   ) : pack.type === 'nabor' ? (
-                    <span className="text-2xl">👑</span>
+                    <span className="text-xl">👑</span>
                   ) : pack.type === 'stars' ? (
-                    <span className="text-2xl">⭐</span>
+                    <span className="text-xl">⭐</span>
                   ) : pack.type === 'premium' ? (
-                    <span className="text-2xl">💎</span>
+                    <span className="text-xl">💎</span>
                   ) : pack.type === 'diamonds' ? (
-                    <span className="text-2xl">💎</span>
+                    <span className="text-xl">💎</span>
                   ) : pack.type === 'gold' ? (
-                    <span className="text-2xl">🪙</span>
+                    <span className="text-xl">🪙</span>
                   ) : pack.type === 'gems' ? (
-                    <span className="text-2xl">🟢</span>
+                    <span className="text-xl">🟢</span>
                   ) : pack.type === 'wallet' ? (
-                    <span className="text-2xl">💵</span>
+                    <span className="text-xl">💵</span>
                   ) : pack.type === 'case' ? (
-                    <span className="text-2xl">📦</span>
+                    <span className="text-xl">📦</span>
                   ) : (
-                    <span className="text-2xl">🎁</span>
+                    <span className="text-xl">🎁</span>
                   )}
 
                   {pack.badge && (
-                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-[#2563eb] text-white uppercase">
+                    <span className="text-[8px] font-black px-1 py-0.5 rounded bg-[#2563eb] text-white uppercase">
                       {pack.badge === 'popular' ? 'Mashhur' : 'Foydali'}
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-extrabold text-main truncate leading-tight">
+                  <h3 className="text-[11px] font-extrabold text-main truncate leading-tight">
                     {pack.name}
                   </h3>
-                  <div className="mt-1">
+                  <div className="mt-0.5">
                     {!pack.inStock ? (
-                      <span className="text-xs text-sec font-medium">Mavjud emas</span>
+                      <span className="text-[10px] text-sec font-medium">Mavjud emas</span>
                     ) : (
-                      <span className="text-xs font-black text-[#4f75ff] tabular-nums">
+                      <span className="text-[11px] font-black text-[#4f75ff] tabular-nums">
                         {formatUzSum(pack.price)}
                       </span>
                     )}
