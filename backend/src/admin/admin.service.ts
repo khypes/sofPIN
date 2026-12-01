@@ -557,6 +557,48 @@ export class AdminService implements OnModuleInit {
     });
   }
 
+
+  private money(n: number | string) {
+    return Number(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+  }
+
+  private esc(v: unknown) {
+    return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /** Buyurtma holati haqida foydalanuvchiga chiroyli xabar (xato bo'lsa jim o'tadi) */
+  private async notifyOrder(orderId: string, kind: 'delivered' | 'refunded', newBalance?: number) {
+    try {
+      const o = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        include: { buyer: true, items: { include: { account: true } } },
+      });
+      if (!o?.buyer?.telegramId) return;
+      const item: any = o.items?.[0];
+      const cat = item ? getCatalogItem(item.productId) : undefined;
+      const game = cat?.gameTitle || item?.account?.title || 'Buyurtma';
+      const pack = cat?.name || item?.account?.rank || item?.productId || '';
+      const target = String(item?.targetId || '').split('|').filter(Boolean).join(' · ');
+      const lines = [
+        `<b>${this.esc(game)}</b>${pack ? ` — ${this.esc(pack)}` : ''}`,
+        target ? `ID: <code>${this.esc(target)}</code>` : '',
+        `Buyurtma: <code>#${this.esc(o.orderNumber)}</code>`,
+        `Summa: <b>${this.money(Number(o.totalAmount))} so'm</b>`,
+      ].filter(Boolean);
+      const text =
+        kind === 'delivered'
+          ? `✅ <b>Buyurtmangiz yetkazildi!</b>\n\n${lines.join('\n')}\n\nXaridingiz uchun rahmat. Yana kutib qolamiz! ⚡️`
+          : `↩️ <b>Buyurtma bekor qilindi</b>\n\n${lines.join('\n')}\n\n` +
+            `Pul balansingizga qaytarildi${newBalance !== undefined ? `\nHozirgi balans: <b>${this.money(newBalance)} so'm</b>` : ''}.`;
+      await this.bot.notifyUser(String(o.buyer.telegramId), text, {
+        text: kind === 'delivered' ? 'Buyurtmalarim' : 'Do\'konga qaytish',
+        path: kind === 'delivered' ? '/orders' : '/',
+      });
+    } catch {
+      /* xabar yuborilmasa ham admin amali bajarilgan bo'lib qoladi */
+    }
+  }
+
   /** Qo'lda bajarilgan buyurtmani "yetkazildi" deb belgilaydi (faqat kutilayotgan holatdan) */
   async fulfillOrder(orderId: string) {
     const res = await this.prisma.order.updateMany({
@@ -580,12 +622,13 @@ export class AdminService implements OnModuleInit {
     });
     if (res.count !== 1)
       throw new BadRequestException('Buyurtma allaqachon yakunlangan yoki topilmadi');
+    await this.notifyOrder(orderId, 'delivered');
     return { ok: true };
   }
 
   /** Buyurtmani bekor qilib, pulni foydalanuvchi balansiga qaytaradi (bir martalik, atomik) */
   async refundOrder(orderId: string) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw new NotFoundException('Buyurtma topilmadi');
       const res = await tx.order.updateMany({
@@ -622,6 +665,8 @@ export class AdminService implements OnModuleInit {
       });
       return { ok: true, newBalance: Number(user.balance) };
     });
+    await this.notifyOrder(orderId, 'refunded', result.newBalance);
+    return result;
   }
 
   async getTopUpRequests(page = 1, limit = 20, status?: string) {
@@ -680,13 +725,17 @@ export class AdminService implements OnModuleInit {
           balanceAfter: user.balance,
         },
       });
-      return { ok: true, telegramId: undefined as string | undefined, _uid: request.userId, _amount: Number(request.amount) };
+      return { ok: true, telegramId: undefined as string | undefined, _uid: request.userId, _amount: Number(request.amount), _balance: Number(user.balance) };
     }).then(async (r) => {
       const u = await this.prisma.user.findUnique({ where: { id: r._uid } });
       if (u?.telegramId) {
         await this.bot.notifyUser(
           String(u.telegramId),
-          `<b>Balans to'ldirildi</b>\n+${r._amount.toLocaleString('ru-RU')} so'm hisobingizga qo'shildi.`,
+          `💳 <b>Balans to'ldirildi!</b>\n\n` +
+            `Qo'shildi: <b>+${this.money(r._amount)} so'm</b>\n` +
+            `Hozirgi balans: <b>${this.money(r._balance)} so'm</b>\n\n` +
+            `Endi xarid qilishingiz mumkin ⚡️`,
+          { text: 'Xarid qilish', path: '/' },
         );
       }
       return { ok: true };
@@ -712,9 +761,11 @@ export class AdminService implements OnModuleInit {
     if (req?.user?.telegramId) {
       await this.bot.notifyUser(
         String(req.user.telegramId),
-        `<b>To'lov rad etildi</b>\nSumma: ${Number(req.amount).toLocaleString('ru-RU')} so'm\n` +
-          (req.rejectionReason ? `Sabab: ${req.rejectionReason}\n` : '') +
-          `Muammo bo'lsa, qo'llab-quvvatlashga yozing.`,
+        `❌ <b>To'lov rad etildi</b>\n\n` +
+          `Summa: <b>${this.money(Number(req.amount))} so'm</b>\n` +
+          (req.rejectionReason ? `Sabab: ${this.esc(req.rejectionReason)}\n` : '') +
+          `\nMuammo bo'lsa, qo'llab-quvvatlashga yozing.`,
+        { text: 'Balansni to\'ldirish', path: '/balance' },
       );
     }
     return { ok: true };

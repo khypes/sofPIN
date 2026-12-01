@@ -109,7 +109,7 @@ export class BotService implements OnModuleInit {
 
         const keyboard = buildKeyboard();
         try {
-          await this.bot?.sendPhoto(chatId, `${base}/start-banner.jpg`, {
+          await this.bot?.sendPhoto(chatId, `${base}/start-banner-v2.jpg`, {
             caption: text,
             parse_mode: 'HTML',
             reply_markup: keyboard,
@@ -276,10 +276,16 @@ export class BotService implements OnModuleInit {
     return first;
   }
 
-  async notifyUser(telegramId: string, message: string) {
+  /** Foydalanuvchiga xabar. `button` berilsa, ilovani ochuvchi tugma qo'shiladi. Xato asosiy jarayonni to'xtatmaydi. */
+  async notifyUser(telegramId: string, message: string, button?: { text: string; path?: string }) {
     if (this.bot && telegramId) {
       try {
-        await this.bot.sendMessage(telegramId, message, { parse_mode: 'HTML' });
+        const base = (process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/$/, '');
+        const reply_markup =
+          button && base
+            ? { inline_keyboard: [[{ text: button.text, web_app: { url: base + (button.path || '') } }]] }
+            : undefined;
+        await this.bot.sendMessage(telegramId, message, { parse_mode: 'HTML', reply_markup });
       } catch (error) {
         this.logger.error(`Failed to notify user ${telegramId}`, error);
       }
