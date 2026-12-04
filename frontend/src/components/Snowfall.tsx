@@ -16,13 +16,13 @@ export const Snowfall: React.FC = () => {
     let raf = 0;
     let running = true;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const COUNT = window.innerWidth < 500 ? 36 : 60;
+    const COUNT = window.innerWidth < 500 ? 24 : 40;
 
     const flakes = Array.from({ length: COUNT }, () => ({
       x: Math.random(),
       y: Math.random(),
       r: 0.8 + Math.random() * 2.2,
-      s: 0.25 + Math.random() * 0.6,
+      s: 0.4 + Math.random() * 0.6,
       p: Math.random() * Math.PI * 2,
     }));
 
@@ -45,9 +45,9 @@ export const Snowfall: React.FC = () => {
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       for (const f of flakes) {
-        f.y += (f.s * dt) / (h / 100);
-        f.p += 0.015 * dt;
-        f.x += Math.sin(f.p) * 0.0004 * dt;
+        f.y += f.s * dt * 0.0011; // ~15-40 soniyada ekranni kesib o'tadi
+        f.p += 0.01 * dt;
+        f.x += Math.sin(f.p) * 0.0003 * dt;
         if (f.y > 1.02) {
           f.y = -0.02;
           f.x = Math.random();
