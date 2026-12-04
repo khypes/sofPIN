@@ -156,7 +156,7 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* ─── 3. Wallet Card (Exact TezPIN Deep Blue Card + Yellow CTA) ─── */}
-      <div className="ny-cap w-full bg-gradient-to-r from-[#1c388c] to-[#162a6b] rounded-2xl p-4 flex items-center justify-between text-white shadow-lg shadow-blue-950/40 border border-white/10 backdrop-blur-xl">
+      <div className="ny-cap relative w-full bg-gradient-to-r from-[#1c388c] to-[#162a6b] rounded-2xl p-4 flex items-center justify-between text-white shadow-lg shadow-blue-950/40 border border-white/10 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white">
             <Wallet className="w-5 h-5" />

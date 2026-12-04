@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Snowfall } from '../../components/Snowfall';
+import { isNewYearSeason } from '../../lib/season';
+import '../../newyear.css';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -105,6 +108,12 @@ export const AdminLayout: React.FC = () => {
     leave();
   };
 
+  const ny = isNewYearSeason();
+  useEffect(() => {
+    document.documentElement.classList.toggle('ny-on', ny);
+    return () => document.documentElement.classList.remove('ny-on');
+  }, [ny]);
+
   const isActive = (path: string) => location.pathname.startsWith(path);
   const current = NAV.find((n) => isActive(n.path));
 
@@ -125,10 +134,11 @@ export const AdminLayout: React.FC = () => {
   return (
     <ToastProvider>
       <div className="adm">
+        {ny && <Snowfall />}
         {/* Desktop sidebar */}
         <aside className="adm-side">
           <div className="adm-brand">
-            <div className="adm-logo">S</div>
+            <div className="adm-logo ny-cap" style={{ position: 'relative' }}>S</div>
             <div>
               <b>sofPIN Admin</b>
               <small>Boshqaruv markazi</small>
@@ -190,7 +200,7 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Mobil pastki navigatsiya */}
-        <nav className="adm-tabs" aria-label="Admin navigatsiya">
+        <nav className="adm-tabs ny-cap" aria-label="Admin navigatsiya">
           {TABS.map((n) => {
             const Icon = n.icon;
             const b = badgeOf(n.badge);

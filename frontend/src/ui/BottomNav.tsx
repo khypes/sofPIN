@@ -40,7 +40,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
           'bg-surface-1/75 backdrop-blur-2xl backdrop-saturate-150',
           'border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.45)]',
           'rounded-full transition-colors duration-200',
-          ny && 'ny-nav ny-cap'
+          ny && 'ny-nav ny-cap relative'
         )}
         style={{ marginBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}
       >

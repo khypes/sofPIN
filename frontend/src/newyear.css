@@ -46,7 +46,6 @@
 }
 
 /* Qor qalpoqchasi: istalgan elementga .ny-cap (faqat .ny-on bo'lganda ko'rinadi) */
-.ny-cap { position: relative; }
 .ny-on .ny-cap::before {
   content: '';
   position: absolute;
@@ -62,3 +61,17 @@
 /* Katalog to'rida faqat birinchi kartada */
 .ny-on .ny-cap-first:not(:first-child)::before { display: none; }
 .ny-on .ny-cap-first::before { top: -8px; left: 4%; right: 14%; height: 15px; }
+
+/* Qorbobo shapkasi */
+.ny-hat {
+  position: absolute;
+  left: -7px;
+  top: -15px;
+  width: 52%;
+  z-index: 5;
+  pointer-events: none;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+/* Admin: pastki panel va logotip */
+.ny-on .adm-logo.ny-cap::before { left: -2px; right: -2px; top: -7px; height: 12px; }
