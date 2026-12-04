@@ -10,7 +10,7 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {
-      "source": "/(catalog|icons|uc-icons|locales|start-banner-v2.jpg)(.*)",
+      "source": "/(catalog|icons|uc-icons|locales|start-banner-v3.jpg)(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }]
     }
   ]

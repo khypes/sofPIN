@@ -108,18 +108,23 @@ export class BotService implements OnModuleInit {
           `Pastdagi tugmani bosing va hoziroq boshlang!`;
 
         const keyboard = buildKeyboard();
+        const banner = `${base}/start-banner-v3.jpg`;
         try {
-          await this.bot?.sendPhoto(chatId, `${base}/start-banner-v2.jpg`, {
-            caption: text,
-            parse_mode: 'HTML',
-            reply_markup: keyboard,
-          });
-        } catch (e: any) {
-          this.logger.warn(`/start banner yuborilmadi, matnga o'tildi: ${e?.message || e}`);
+          // Rasm tepada (qirqilmasdan, havola ko'rinishida), matn pastida, tugmalar ostida
           await this.bot?.sendMessage(chatId, text, {
             parse_mode: 'HTML',
             reply_markup: keyboard,
-          });
+            // kutubxona ichki obyektlarni o'zi JSON qilmaydi, shuning uchun qo'lda
+            link_preview_options: JSON.stringify({ url: banner, prefer_large_media: true, show_above_text: true }),
+          } as any);
+        } catch (e: any) {
+          this.logger.warn(`/start banner (preview) yuborilmadi, rasmga o'tildi: ${e?.message || e}`);
+          try {
+            await this.bot?.sendPhoto(chatId, banner, { caption: text, parse_mode: 'HTML', reply_markup: keyboard });
+          } catch (e2: any) {
+            this.logger.warn(`/start banner yuborilmadi, matnga o'tildi: ${e2?.message || e2}`);
+            await this.bot?.sendMessage(chatId, text, { parse_mode: 'HTML', reply_markup: keyboard });
+          }
         }
       });
 
