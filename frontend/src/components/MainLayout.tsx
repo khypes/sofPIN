@@ -3,8 +3,16 @@ import { useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BottomNav, type TabKey } from '../ui';
 import { tg } from '../lib/telegram';
+import { Snowfall } from './Snowfall';
+import { isNewYearSeason } from '../lib/season';
+import '../newyear.css';
 
 export const MainLayout: React.FC = () => {
+  const ny = isNewYearSeason();
+  useEffect(() => {
+    document.documentElement.classList.toggle('ny-on', ny);
+    return () => document.documentElement.classList.remove('ny-on');
+  }, [ny]);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -68,6 +76,8 @@ export const MainLayout: React.FC = () => {
       >
         <Outlet />
       </motion.main>
+
+      {ny && <Snowfall />}
 
       {/* 4 tabli BottomNav faqat asosiy tablarda ko'rinadi */}
       {!isDetailPage && (

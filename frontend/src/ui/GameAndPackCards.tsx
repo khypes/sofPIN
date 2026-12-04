@@ -35,7 +35,7 @@ export const GameCard: React.FC<GameCardProps> = ({
       whileTap={{ scale: 0.94 }}
       transition={{ duration: 0.15, ease: [0.2, 0.8, 0.2, 1] }}
       onClick={handleClick}
-      className="flex flex-col items-center cursor-pointer select-none group"
+      className="ny-cap ny-cap-first flex flex-col items-center cursor-pointer select-none group"
     >
       {/* 3D Artwork Frame (TezPIN 1:1 clone style) */}
       <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-surface-2 border border-line shadow-md group-hover:border-accent transition-all duration-200">

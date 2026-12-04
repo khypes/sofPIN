@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Home, Wallet, Clock, User } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { tg } from '../lib/telegram';
+import { isNewYearSeason } from '../lib/season';
 
 export type TabKey = 'home' | 'balance' | 'history' | 'profile';
 
@@ -14,6 +15,7 @@ export interface BottomNavProps {
 
 export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange }) => {
   const { t } = useTranslation();
+  const ny = isNewYearSeason();
 
   const tabs = [
     { key: 'home' as TabKey, label: t('nav.home'), icon: Home },
@@ -37,7 +39,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onTabChange })
           'flex items-center justify-between px-2 py-1.5',
           'bg-surface-1/75 backdrop-blur-2xl backdrop-saturate-150',
           'border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.45)]',
-          'rounded-full transition-colors duration-200'
+          'rounded-full transition-colors duration-200',
+          ny && 'ny-nav ny-cap'
         )}
         style={{ marginBottom: 'max(4px, env(safe-area-inset-bottom, 4px))' }}
       >

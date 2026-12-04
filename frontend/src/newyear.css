@@ -1,0 +1,64 @@
+/* ── Yangi yil mavsumi ── */
+.ny-nav {
+  position: relative;
+  overflow: visible !important;
+  box-shadow:
+    0 10px 30px rgba(37, 99, 235, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 24px rgba(147, 197, 253, 0.18);
+}
+
+/* Qor qatlami panelning yuqori chetida */
+.ny-snowcap {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -11px;
+  width: calc(100% - 8px);
+  height: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(80, 120, 200, 0.35));
+  z-index: 2;
+}
+
+/* Faol tab ustida kichik yaltirash */
+.ny-nav button:has(.bg-\[\#2563eb\])::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.8);
+  animation: ny-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ny-nav button:has(.bg-\[\#2563eb\])::after { animation: none; }
+}
+
+/* Qor qalpoqchasi: istalgan elementga .ny-cap (faqat .ny-on bo'lganda ko'rinadi) */
+.ny-cap { position: relative; }
+.ny-on .ny-cap::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: -9px;
+  height: 18px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 20' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffffff'/><stop offset='1' stop-color='%23dfe9fb'/></linearGradient></defs><path d='M0 12 C8 3 26 2 40 6 C54 -1 76 0 90 5 C106 0 128 1 142 6 C158 -1 182 0 196 5 C212 0 236 2 250 6 C266 2 288 4 300 12 C296 18 288 14 280 17 C270 20 262 14 252 17 C242 20 232 14 222 17 C212 20 202 14 192 17 C182 20 172 14 162 17 C152 20 142 14 132 17 C122 20 112 14 102 17 C92 20 82 14 72 17 C62 20 52 14 42 17 C32 20 20 15 12 17 C6 18 2 16 0 12 Z' fill='url(%23g)'/></svg>") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(80, 120, 200, 0.35));
+}
+/* Katalog to'rida faqat birinchi kartada */
+.ny-on .ny-cap-first:not(:first-child)::before { display: none; }
+.ny-on .ny-cap-first::before { top: -8px; left: 4%; right: 14%; height: 15px; }
