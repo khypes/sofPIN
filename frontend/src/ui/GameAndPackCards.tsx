@@ -3,17 +3,7 @@ import { motion } from 'framer-motion';
 import { Flame, Sparkles, Bell } from 'lucide-react';
 import { cn, formatUzSum } from '../lib/utils';
 import { tg } from '../lib/telegram';
-import { isNewYearSeason } from '../lib/season';
 
-/** Qorbobo shapkasi (PUBG kartasi ustida) */
-const SantaHat: React.FC = () => (
-  <svg className="ny-hat" aria-hidden="true" viewBox="0 0 100 80">
-    <path d="M12 62 C16 30 40 6 74 10 C70 22 74 40 90 58 Z" fill="#e11d2e" />
-    <path d="M12 62 C20 40 38 22 60 16 C48 30 40 46 34 62 Z" fill="#ff4a55" opacity=".55" />
-    <rect x="6" y="56" width="88" height="18" rx="9" fill="#ffffff" />
-    <circle cx="78" cy="12" r="9" fill="#ffffff" />
-  </svg>
-);
 
 export interface GameCardProps {
   id: string;
@@ -28,7 +18,6 @@ export interface GameCardProps {
 }
 
 export const GameCard: React.FC<GameCardProps> = ({
-  id,
   name,
   minPrice,
   iconGradient = 'from-blue-600 to-indigo-600',
@@ -49,8 +38,6 @@ export const GameCard: React.FC<GameCardProps> = ({
       onClick={handleClick}
       className="ny-cap ny-cap-first relative flex flex-col items-center cursor-pointer select-none group"
     >
-      {id === 'pubg-mobile' && isNewYearSeason() && <SantaHat />}
-
       {/* 3D Artwork Frame (TezPIN 1:1 clone style) */}
       <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-surface-2 border border-line shadow-md group-hover:border-accent transition-all duration-200">
         {imageUrl ? (
