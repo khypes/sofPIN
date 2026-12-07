@@ -129,7 +129,7 @@ export const HomePage: React.FC = () => {
                 aria-hidden="true"
                 draggable={false}
                 className="absolute pointer-events-none select-none"
-                style={{ width: 40, left: -3, top: -13, transform: 'rotate(-8deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.3))' }}
+                style={{ width: 44, left: -4, top: -4, transform: 'rotate(-8deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.3))' }}
               />
             )}
           </div>
