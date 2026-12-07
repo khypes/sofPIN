@@ -471,7 +471,7 @@ export const GameDetailPage: React.FC = () => {
                   tg.haptic.impact('light');
                   setSelectedPackId(pack.id);
                 }}
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between min-h-[88px] ${
+                className={`p-3 rounded-xl border transition-all cursor-pointer select-none flex flex-col justify-between min-h-[108px] ${
                   !pack.inStock
                     ? 'opacity-40 bg-surface-1 border-line cursor-not-allowed'
                     : isSelected
@@ -479,27 +479,27 @@ export const GameDetailPage: React.FC = () => {
                     : 'bg-surface-1 border-line hover:border-line-focus'
                 }`}
               >
-                <div className="flex items-start justify-between mb-1.5">
+                <div className="flex items-start justify-between mb-2">
                   {pack.iconImg ? (
-                    <img src={pack.iconImg} alt={pack.name} className="w-8 h-8 object-contain drop-shadow-md" />
+                    <img src={pack.iconImg} alt={pack.name} className="w-11 h-11 object-contain drop-shadow-md" />
                   ) : pack.type === 'nabor' ? (
-                    <span className="text-xl">👑</span>
+                    <span className="text-2xl">👑</span>
                   ) : pack.type === 'stars' ? (
-                    <span className="text-xl">⭐</span>
+                    <span className="text-2xl">⭐</span>
                   ) : pack.type === 'premium' ? (
-                    <span className="text-xl">💎</span>
+                    <span className="text-2xl">💎</span>
                   ) : pack.type === 'diamonds' ? (
-                    <span className="text-xl">💎</span>
+                    <span className="text-2xl">💎</span>
                   ) : pack.type === 'gold' ? (
-                    <span className="text-xl">🪙</span>
+                    <span className="text-2xl">🪙</span>
                   ) : pack.type === 'gems' ? (
-                    <span className="text-xl">🟢</span>
+                    <span className="text-2xl">🟢</span>
                   ) : pack.type === 'wallet' ? (
-                    <span className="text-xl">💵</span>
+                    <span className="text-2xl">💵</span>
                   ) : pack.type === 'case' ? (
-                    <span className="text-xl">📦</span>
+                    <span className="text-2xl">📦</span>
                   ) : (
-                    <span className="text-xl">🎁</span>
+                    <span className="text-2xl">🎁</span>
                   )}
 
                   {pack.badge && (
@@ -510,14 +510,14 @@ export const GameDetailPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-[11px] font-extrabold text-main truncate leading-tight">
+                  <h3 className="text-xs font-extrabold text-main truncate leading-tight">
                     {pack.name}
                   </h3>
                   <div className="mt-0.5">
                     {!pack.inStock ? (
-                      <span className="text-[10px] text-sec font-medium">Mavjud emas</span>
+                      <span className="text-[11px] text-sec font-medium">Mavjud emas</span>
                     ) : (
-                      <span className="text-[11px] font-black text-[#4f75ff] tabular-nums">
+                      <span className="text-xs font-black text-[#4f75ff] tabular-nums">
                         {formatUzSum(pack.price)}
                       </span>
                     )}

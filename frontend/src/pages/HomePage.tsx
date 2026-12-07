@@ -1,4 +1,5 @@
 import { REVIEWS_URL, SUPPORT_URL } from '../lib/links';
+import { isNewYearSeason } from '../lib/season';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -117,8 +118,20 @@ export const HomePage: React.FC = () => {
       {/* ─── 1. Header: Xush kelibsiz + Name + sofPIN Logo & Theme (Bug #4 Fix) ─── */}
       <div className="flex items-center justify-between pt-1">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-green-400 flex items-center justify-center font-black text-white text-base shadow-sm">
-            {userName.charAt(0).toUpperCase()}
+          <div className="relative w-10 h-10 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-green-400 flex items-center justify-center font-black text-white text-base shadow-sm">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+            {isNewYearSeason() && (
+              <img
+                src="/santa-hat.webp"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="absolute pointer-events-none select-none"
+                style={{ width: 40, left: -3, top: -13, transform: 'rotate(-8deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.3))' }}
+              />
+            )}
           </div>
           <div className="flex flex-col">
             <span className="text-[11px] text-sec font-medium leading-tight">Xush kelibsiz</span>
